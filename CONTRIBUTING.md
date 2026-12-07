@@ -18,7 +18,7 @@ There are five of us and ten days, so these rules exist to keep `main` working a
    Format: `<task-id>: <imperative summary>` (≤ 72 chars).
 4. **Open a PR early** (as a draft is fine) titled `S1-03: Room registry`. Fill in the checklist below.
 5. **Always get 1 approving review from your backup before merging.** GitHub won't enforce this; it's our convention (see SPRINT_PLAN §2): Francis ⇄ Aira; Angelle reviews Dominique, Cef reviews Angelle, Dominique reviews Cef. If the PR also changes another role's modules, that role's owner reviews too. A change to `common/` needs a review from each role that uses the changed code. Reviewers respond within **12 hours**.
-6. **Squash-merge** once CI is green. GitHub deletes the branch automatically.
+6. **Squash-merge** once your backup approves. GitHub deletes the branch automatically.
 
 **Never push directly to `main`.** Keep `main` runnable at all times, especially during Sprint 3 (Dec 15–16) when we rehearse from it.
 
@@ -26,7 +26,8 @@ There are five of us and ten days, so these rules exist to keep `main` working a
 
 ```
 - [ ] Task ID in the PR title (e.g. `S1-03: Room registry`); add `Fixes #__` if it fixes a bug issue
-- [ ] Builds with no new warnings (Windows + Linux CI green)
+- [ ] Builds with no new warnings, and `ctest --test-dir build` passes, on your machine
+- [ ] If CMake or `common/` changed: someone on the other OS (Windows ↔ Linux) built this branch too
 - [ ] Acceptance criteria demonstrated (screenshot / log / test output below)
 - [ ] Unit tests added for pure logic (protocol, CSV, scoring, ranking)
 - [ ] PROTOCOL.md / ARCHITECTURE.md updated if behavior changed
@@ -45,6 +46,6 @@ There are five of us and ten days, so these rules exist to keep `main` working a
 
 ## Testing
 
-- `ctest --test-dir build` runs the unit tests. CI runs them on every PR.
+- `ctest --test-dir build` runs the unit tests. Run them before opening a PR.
 - `kaheet-bot` is a fake player for server testing. `kaheet-client --mock` replays canned server messages for GUI testing.
 - Bugs go in GitHub issues with: steps to reproduce, expected vs actual behavior, and logs. Put the priority at the start of the title, e.g. `[P0] Server hangs when host leaves`.

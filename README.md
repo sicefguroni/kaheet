@@ -24,6 +24,7 @@ A live, multiplayer, multiple-choice quiz game in C, built for CMSC 137. A host 
 
 | Doc | What's inside |
 |---|---|
+| [docs/proposal.pdf](docs/proposal.pdf) | Our original project proposal (scope baseline) |
 | [docs/SPRINT_PLAN.md](docs/SPRINT_PLAN.md) | Timeline, milestones, every task with owner/estimate/acceptance criteria, risks |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, threading & locking, scoring formula, CSV format, GUI spec |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Wire protocol v1: every message, error code, example session |

@@ -21,9 +21,6 @@ _deps/
 dist/
 *.zip
 
-# Client local config (remembered server IP / name)
-kaheet-client.cfg
-
 # Editors / OS
 .vscode/
 .idea/

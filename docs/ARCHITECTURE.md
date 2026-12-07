@@ -67,13 +67,12 @@ kaheet/
 │   ├── event_queue.c       # mutex-protected ring buffer
 │   ├── state.c             # ClientState + apply_message()
 │   ├── mock.c              # --mock: scripted server lines for GUI development
-│   ├── config.c            # remembers last server IP / name
 │   └── ui/
 │       ├── theme.c         # palette, fonts, text helpers
 │       ├── widgets.c       # button, textbox, answer tile, timer bar
 │       └── screen_*.c      # title, connect, join, lobby, host_lobby, question,
 │                           # result, leaderboard, podium, error
-├── bot/main.c              # headless load-test client + scenarios
+├── bot/main.c              # headless fake players for load testing
 ├── tests/                  # test_protocol.c, test_csv.c, test_scoring.c, test_rank.c, test_queue.c
 ├── assets/fonts/, assets/sfx/
 ├── data/questions/*.csv
