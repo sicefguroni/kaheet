@@ -30,7 +30,7 @@ Dec  7  8 | 9 10 11 | 12 13 14 | 15 16 | 17 18
 
 ## 2. Roles
 
-All five roles are equal: none of them outranks another, and each carries roughly the same workload (see §7). Decisions are made together in the group chat or at sync calls. Roles were assigned at kickoff on Mon Dec 7. The **Owner** column in every task table below uses these role names.
+All five roles are equal: none of them outranks another, and each carries roughly the same workload. Decisions are made together in the group chat. Roles were assigned at kickoff on Mon Dec 7. The **Owner** column in every task table below uses these role names.
 
 | Role | Assigned to | Owns (modules) | Backup & reviewer |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 | S2-15 | Test plan + manual test checklist (`docs/TEST_PLAN.md`) | Client Core & QA | 2 | — | Covers every feature in the proposal and every `ERR` code |
 | S2-16 | Client handling for `RANK`, `LEADERBOARD`, `GAMEOVER`, `ROOM_CLOSED`, `ERR`; "connection lost" screen with Back to Title | Build & Integration | 4 | S1-13 | Killing the server mid-game shows the error screen, not a crash |
 | S2-17 | Client config: remember the last server IP and name (small text file); `--server IP` argument | Client Core & QA | 1 | S1-12 | Relaunching the client pre-fills both fields |
-| S2-18 | Integration testing: run full games from the latest `main` each day, log bugs as issues, tag `v0.9` on Monday | Build & Integration | 3 | S2 tasks | C2 met, or the remaining gaps are listed for the Monday sync call |
+| S2-18 | Integration testing: run full games from the latest `main` each day, log bugs as issues, tag `v0.9` on Monday | Build & Integration | 3 | S2 tasks | C2 met, or the remaining gaps are posted in the group chat |
 
 ### Sprint 3: Testing, polish & exhibit prep (Tue Dec 15 – Wed Dec 16)
 
@@ -188,21 +188,7 @@ S0-09 wireframes ─► S1-10 theme ─► S1-11 widgets ─► S1-12 screens �
 
 ---
 
-## 7. Workload per role
-
-| Role | S0 | S1 | S2 | S3 | **Total** |
-|---|---|---|---|---|---|
-| Build & Integration | 10.5 | 9 | 7 | 12.5 | **39 h** |
-| Server | 7 | 13 | 11 | 11 | **42 h** |
-| Game Engine | 5 | 12 | 12 | 10 | **39 h** |
-| GUI | 6 | 13 | 12 | 13 | **44 h** |
-| Client Core & QA | 8 | 9 | 12.5 | 10 | **39.5 h** |
-
-That is about 4 hrs/person/day over the 10 days, a bit less per weekday for anyone who also works the weekend. GUI carries the most because the raylib pivot makes it the largest area. Client Core & QA (podium screen) and Build & Integration (error screen) take GUI tasks to compensate. If GUI falls behind, Client Core & QA picks up S2-10 next.
-
----
-
-## 8. Working agreements
+## 7. Working agreements
 
 **Daily standup:** asynchronous, posted in the group chat **by 10 AM** in this format:
 ```
@@ -210,20 +196,12 @@ Yesterday: S1-03 rooms — PIN generation done, JOIN validation 80%
 Today:     finish S1-03, start S2-05
 Blockers:  need S0-07 framer merged
 ```
-**Sync calls (about 30 min):** Fri Dec 11 evening (Sprint 1 review) · Mon Dec 14 evening (Sprint 2 review) · Wed Dec 16 after rehearsal · after the exhibit (retro). A different member runs each call, so no single person always runs the meetings.
-
-**Definition of Done:** a task is done when:
-1. The code is merged to `main` through a PR with 1 approving review
-2. CI is green on Windows and Linux, and the build has no new compiler warnings
-3. The acceptance criteria above have been demonstrated (a screenshot or log in the PR)
-4. Unit tests exist for pure logic (protocol, CSV, scoring, ranking)
-5. Docs are updated if behavior or the protocol changed
 
 **Bug priorities:** **P0**: crash, hang, or blocks the demo; fix first. **P1**: visible wrong behavior. **P2**: cosmetic.
 
 ---
 
-## 9. Risks & mitigations
+## 8. Risks & mitigations
 
 | Risk | Likelihood | Impact | Mitigation | Owner |
 |---|---|---|---|---|
@@ -237,7 +215,7 @@ Blockers:  need S0-07 framer merged
 
 ---
 
-## 10. Traceability: proposal → tasks
+## 9. Traceability: proposal → tasks
 
 | Proposal item | Delivered by |
 |---|---|
