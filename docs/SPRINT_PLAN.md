@@ -4,7 +4,7 @@
 > **Sprint window:** Mon Dec 7 – Wed Dec 16. Project exhibit/presentation is **Dec 17 or 18**.
 > **Scope change from proposal:** The TUI is replaced by a **raylib GUI**, as the instructor's feedback asked ("explore using something like raylib instead of a TUI… benefit greatly from a colorful GUI"). Everything else in the proposal stays: C, TCP, a multithreaded server, a two-thread client, CSV question banks, PIN rooms, timed questions, speed and streak scoring, and a live leaderboard.
 
-Related docs: [ARCHITECTURE.md](ARCHITECTURE.md) · [PROTOCOL.md](PROTOCOL.md) · [../CONTRIBUTING.md](../CONTRIBUTING.md)
+Related docs: [proposal.pdf](proposal.pdf) · [ARCHITECTURE.md](ARCHITECTURE.md) · [PROTOCOL.md](PROTOCOL.md) · [../CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ---
 
