@@ -1,6 +1,6 @@
 # Kaheet Wire Protocol — v1
 
-> **Status:** DRAFT. To be agreed by all 5 members by Tue Dec 8 (task S0-05). After that, change it by PR to this file **before** changing code, so the client and server stay in sync.
+> **Status:** DRAFT. To be agreed by all 5 members by Tue Dec 8 (task S0-04). After that, change it by PR to this file **before** changing code, so the client and server stay in sync.
 
 ## 1. Transport & framing
 

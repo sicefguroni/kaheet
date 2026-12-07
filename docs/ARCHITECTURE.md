@@ -1,6 +1,6 @@
 # Kaheet — Architecture
 
-> **Status:** v1, to be signed off at kickoff (S0-01/S0-05). Change it by PR.
+> **Status:** v1, to be signed off at kickoff (S0-01/S0-04). Change it by PR.
 > See also: [SPRINT_PLAN.md](SPRINT_PLAN.md) · [PROTOCOL.md](PROTOCOL.md)
 
 ## 1. System overview
@@ -198,7 +198,7 @@ question,choice1,choice2,choice3,choice4,correct,time_limit
 
 | Element | Spec |
 |---|---|
-| Answer tiles | 1 = **Red** `#E5484D` · 2 = **Blue** `#3E63DD` · 3 = **Yellow** `#F5B700` · 4 = **Green** `#30A46C` (placeholders; the GUI role sets the final palette in S0-09), with a big number on each tile so it doesn't rely on color alone |
+| Answer tiles | 1 = **Red** `#E5484D` · 2 = **Blue** `#3E63DD` · 3 = **Yellow** `#F5B700` · 4 = **Green** `#30A46C` (placeholders; the GUI role sets the final palette in S0-08), with a big number on each tile so it doesn't rely on color alone |
 | Base window | 1280×720, resizable; F11 toggles fullscreen; layout uses fractions of `GetScreenWidth()`/`GetScreenHeight()` so it scales to the projector |
 | Fonts | One open-license TTF (e.g. from Google Fonts, OFL) loaded with `LoadFontEx` at 24/40/72 px; license file kept in `assets/fonts/` |
 | Countdown | Shrinking horizontal bar + seconds number; turns red under 5 s |

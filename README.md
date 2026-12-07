@@ -30,7 +30,7 @@ A live, multiplayer, multiple-choice quiz game in C, built for CMSC 137. A host 
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Wire protocol v1: every message, error code, example session |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Git workflow, branch/commit/PR rules, C style |
 
-## Build (planned, available once task S0-03 lands)
+## Build (planned, available once task S0-02 lands)
 
 ```bash
 # Windows: MSYS2 UCRT64 shell   |   Linux/WSL/macOS: any shell
