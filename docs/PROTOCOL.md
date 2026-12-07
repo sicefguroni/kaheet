@@ -21,7 +21,7 @@
 | `HOST` | `bank` | host | not in a room | `ROOM` |
 | `JOIN` | `pin`, `name` | player | not in a room | `WELCOME` + `LOBBY` to all |
 | `START` | — | host | lobby, ≥ 1 player | `QUESTION` to all |
-| `ANSWER` | `q`, `choice` | player | during a question | `LOCKED` (+ `ANSWERS` to host) |
+| `ANSWER` | `q`, `choice` | player | during a question | `LOCKED` |
 | `NEXT` | — | host | after a reveal | next `QUESTION`, or `GAMEOVER` |
 | `PING` | — | anyone | anytime | `PONG` |
 | `BYE` | — | anyone | anytime | connection closed |
@@ -38,8 +38,7 @@
 | `LOBBY` | `n`, `names` | everyone in room | Current player list, e.g. `LOBBY|3|Ana,Ben,Cy` (sent on every join or leave) |
 | `QUESTION` | `q`, `q_total`, `time_ms`, `text`, `c1`, `c2`, `c3`, `c4` | everyone | New question; `time_ms` = the full time limit, counted from when the line arrives |
 | `LOCKED` | `q`, `choice` | answering player | Your answer was accepted |
-| `ANSWERS` | `q`, `answered`, `total` | host | Live "N of M answered" counter |
-| `REVEAL` | `q`, `correct`, `counts` | everyone | Time's up; `counts` = `n1,n2,n3,n4` (answer distribution) |
+| `REVEAL` | `q`, `correct` | everyone | Time's up, or everyone has answered; `correct` is the right choice (1–4) |
 | `RESULT` | `q`, `your_choice`, `is_correct`, `points`, `total`, `streak` | each player | Your outcome for this question (`your_choice` 0 = no answer) |
 | `RANK` | `rank`, `n`, `ahead_name`, `ahead_gap`, `behind_name`, `behind_gap` | each player | Your place and the nearest players above and below (`-`/`0` when none) |
 | `LEADERBOARD` | `k`, `entries` | everyone | Top 5, e.g. `LEADERBOARD|3|Ana:2850,Ben:1900,Cy:950` |
@@ -84,11 +83,9 @@ host  → START
 all   ← QUESTION|0|12|20000|Which layer of the OSI model does TCP operate at?|Network|Transport|Session|Data Link
 ana   → ANSWER|0|2
 ana   ← LOCKED|0|2
-host  ← ANSWERS|0|1|2
 ben   → ANSWER|0|1
-ben   ← LOCKED|0|1
-host  ← ANSWERS|0|2|2                         (everyone answered → reveal early)
-all   ← REVEAL|0|2|1,1,0,0
+ben   ← LOCKED|0|1                            (everyone answered → reveal early)
+all   ← REVEAL|0|2
 ana   ← RESULT|0|2|1|950|950|1
 ben   ← RESULT|0|1|0|0|0|0
 ana   ← RANK|1|2|-|0|Ben|950
