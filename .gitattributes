@@ -1,0 +1,6 @@
+# Store text as LF in the repo for everyone, whatever their core.autocrlf.
+* text=auto
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.ttf binary
+*.png binary
