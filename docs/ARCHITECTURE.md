@@ -148,6 +148,7 @@ typedef struct Room {
 `registry_lock` → `room->lock` → `conn->send_lock`
 
 - Never call `recv()` while holding a lock.
+- On Linux/macOS, `send()` to a peer that has already disconnected raises `SIGPIPE`, which kills the process by default. The server, client and bot call `signal(SIGPIPE, SIG_IGN)` at startup, so `send()` returns an error instead (Windows has no `SIGPIPE`).
 - Broadcasting under `room->lock` is allowed because messages are small. `net_send_all()` loops until every byte is sent, since `send()` may write only part of the buffer.
 - When a player disconnects: set `player->conn = NULL` under the room lock. The score stays and broadcasts skip `NULL` connections.
 
@@ -208,7 +209,8 @@ question,choice1,choice2,choice3,choice4,correct,time_limit
 
 - **Windows:** MSYS2 **UCRT64** shell: `pacman -S mingw-w64-ucrt-x86_64-{gcc,cmake,ninja}`
 - **Linux/WSL:** `gcc`, `cmake`, plus the raylib build dependencies (`libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev`)
-- raylib is fetched by CMake (`FetchContent`, pinned to tag `5.5`). Offline fallback: `pacman -S mingw-w64-ucrt-x86_64-raylib`.
+- **macOS:** `xcode-select --install` (Apple clang), then `brew install cmake ninja`. raylib's CMake links the Cocoa, IOKit and OpenGL frameworks itself.
+- raylib is fetched by CMake (`FetchContent`, pinned to tag `5.5`). Fallback if FetchContent fails: `pacman -S mingw-w64-ucrt-x86_64-raylib` (Windows) or `brew install raylib` (macOS).
 - Windows link libraries: `ws2_32` (sockets), plus raylib's own (`winmm`, `gdi32`, `opengl32`).
 
 ```

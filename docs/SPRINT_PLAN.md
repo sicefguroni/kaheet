@@ -73,10 +73,10 @@ The GitHub repo is already set up at [github.com/sicefguroni/kaheet](https://git
 | ID | Task | Owner | Est | Deps | Acceptance criteria |
 |---|---|---|---|---|---|
 | S0-01 | Kickoff call: walk through this plan, collect role preferences and assign roles, agree on the raylib pivot, pick a daily standup time | **All** | 1 | — | Roles filled in §2; standup time set |
-| S0-03 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | — | `cmake -B build && cmake --build build` works on MSYS2 UCRT64 and on Linux/WSL; the client opens an empty window |
-| S0-04 | Toolchain setup on your own laptop (MSYS2 UCRT64 or Linux), build `main`, run the client | **All** | 1 | S0-03 | Screenshot of the Kaheet window posted in the group chat |
+| S0-03 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | — | `cmake -B build && cmake --build build` works on MSYS2 UCRT64, Linux/WSL and macOS; the client opens an empty window |
+| S0-04 | Toolchain setup on your own laptop (MSYS2 UCRT64, Linux or macOS; see ARCHITECTURE.md §9), build `main`, run the client | **All** | 1 | S0-03 | Screenshot of the Kaheet window posted in the group chat |
 | S0-05 | Review and agree on protocol v1 ([PROTOCOL.md](PROTOCOL.md)) | **All** | 1 | — | Everyone has approved it; later changes go through a PR to PROTOCOL.md |
-| S0-06 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()` | Server | 4 | S0-03 | An echo test passes on Windows and Linux; no `#include <windows.h>` in any header |
+| S0-06 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()`; ignore `SIGPIPE` on Linux/macOS | Server | 4 | S0-03 | An echo test passes on Windows and on Linux or macOS; no `#include <windows.h>` in any header |
 | S0-07 | `common/protocol`: line framer (handles partial and merged TCP reads), `|` field splitter, message builders and parsers for every message type | Build & Integration | 4 | S0-05 | Unit tests cover split reads, two messages in one read, an over-long line, and an empty field |
 | S0-08 | Finalize the CSV question bank format; write 2 sample banks of 10+ questions each | Game Engine | 2 | — | Files in `data/questions/` follow the format in ARCHITECTURE.md §7 |
 | S0-09 | Wireframes for all screens (Title, Connect, Join, Host Lobby, Player Lobby, Question, Result, Leaderboard, Podium, Error); color palette; font choice (open license) | GUI | 3 | — | Wireframes posted (paper photo or Figma); palette hex codes added to ARCHITECTURE.md §8 |
@@ -134,7 +134,7 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 | S3-05 | README user guide: how to run the server, host and players at the exhibit, with screenshots | Client Core & QA | 2 | S3-03 | A non-member can follow it and start a game |
 | S3-06 | Exhibit poster/slides: problem, architecture diagram, threading model, protocol example, scoring formula, screenshots, team | Game Engine + Server | 2 each | S2 tasks | Reviewed by the whole group Wed morning |
 | S3-07 | Demo script (3–5 min walkthrough), booth roles, backup screen recording of a full game | Build & Integration + GUI | 1 each | S3-02 | Video saved offline on 2 laptops and a USB drive |
-| S3-08 | Exhibit network kit: phone hotspot or pocket router, IP plan, steps to allow the app through Windows Firewall, fallback of running everything on one laptop via localhost | Server | 1 | S2-07 | Checklist in `docs/EXHIBIT_CHECKLIST.md` |
+| S3-08 | Exhibit network kit: phone hotspot or pocket router, IP plan, steps to allow the app through Windows Firewall and the macOS firewall, fallback of running everything on one laptop via localhost | Server | 1 | S2-07 | Checklist in `docs/EXHIBIT_CHECKLIST.md` |
 | S3-09 | Full dress rehearsals (Wed afternoon and evening) on the team laptops, using the hotspot and the demo script | **All** | 2 | S3-07 | At least one run goes start to finish without stopping |
 | S3-10 | Tag `v1.0` on `main` (Wed Dec 16) | Build & Integration | 0.5 | S3-02 | Tag pushed to GitHub |
 
@@ -205,8 +205,8 @@ Blockers:  need S0-07 framer merged
 |---|---|---|---|---|
 | `windows.h` name clashes with raylib (`Rectangle`, `CloseWindow`, `DrawText`, `PlaySound`) | High | Build breaks | Winsock is included **only** in `common/net_win32.c`; `net.h` exposes opaque types; never put raylib and networking headers in the same file | Server |
 | Race conditions / deadlocks on the server | Medium | Crash or hang mid-demo | Fixed lock order (ARCHITECTURE.md §5); bot load test (S2-08) | Server, Game Engine |
-| Members' laptops can't build raylib | Medium | Lost days | Day-1 toolchain check (S0-04); PRs that change CMake or `common/` get built on both Windows and Linux before merging; fallback `pacman -S mingw-w64-ucrt-x86_64-raylib` | Build & Integration |
-| Exhibit Wi-Fi blocks peer connections (client isolation) or Windows Firewall blocks the port | High | Demo fails | Bring our own hotspot/router; firewall steps in the checklist; localhost fallback; backup video | Server |
+| Members' laptops can't build raylib | Medium | Lost days | Day-1 toolchain check (S0-04); PRs that change CMake or `common/` get built on both Windows and Linux/macOS before merging; fallback `pacman -S mingw-w64-ucrt-x86_64-raylib` | Build & Integration |
+| Exhibit Wi-Fi blocks peer connections (client isolation) or the laptop firewall (Windows/macOS) blocks the port | High | Demo fails | Bring our own hotspot/router; firewall steps in the checklist; localhost fallback; backup video | Server |
 | Schedule slip (10 days, finals season) | High | Missing features | Integrate daily; stretch goals last; backup roles; bots replace manual testing | All |
 | Integration surprises late | Medium | Last-minute bugs | Vertical slice by Day 5 (C1); integrate daily, not at the end | Build & Integration |
 | raylib web builds can't open raw TCP sockets | — | No browser/phone clients | Out of scope: desktop clients only; noted in the poster as future work | — |

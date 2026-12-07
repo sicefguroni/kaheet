@@ -103,7 +103,7 @@ all   ← GAMEOVER|2|Ana:9400,Ben:7150
 ```
 # terminal 1
 ./build/kaheet-server --port 5137
-# terminal 2 (Linux/WSL: nc · Windows: ncat from nmap)
+# terminal 2 (Linux/WSL/macOS: nc · Windows: ncat from nmap)
 nc 127.0.0.1 5137
 PING
 HOST|networking.csv

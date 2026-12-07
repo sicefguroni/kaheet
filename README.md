@@ -33,7 +33,7 @@ A live, multiplayer, multiple-choice quiz game in C, built for CMSC 137. A host 
 ## Build (planned, available once task S0-03 lands)
 
 ```bash
-# Windows: MSYS2 UCRT64 shell   |   Linux/WSL: any shell
+# Windows: MSYS2 UCRT64 shell   |   Linux/WSL/macOS: any shell
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ```
