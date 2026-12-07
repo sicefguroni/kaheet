@@ -1,0 +1,14 @@
+# title: CMSC 137 Networking Trivia
+question,choice1,choice2,choice3,choice4,correct,time_limit
+"Which layer of the OSI model does TCP operate at?",Network,Transport,Session,Data Link,2,20
+"What is the default port for HTTP?",21,25,80,443,3,15
+"Which protocol maps an IPv4 address to a MAC address?",DNS,ARP,DHCP,ICMP,2,15
+"How many bits are in an IPv4 address?",16,32,64,128,2,15
+"Which TCP flag opens the three-way handshake?",ACK,FIN,SYN,RST,3,15
+"Which transport protocol is connectionless?",TCP,UDP,SCTP,None of these,2,15
+"How many parity bits does a Hamming(7,4) code add to 4 data bits?",1,2,3,4,3,20
+"Which socket call blocks until a client connects to a TCP server?",bind(),listen(),accept(),connect(),3,20
+"In Stop-and-Wait ARQ, how many frames can be unacknowledged at once?",1,2,7,Unlimited,1,15
+"What is the standard Ethernet MTU (payload size) in bytes?",512,1000,1500,9000,3,15
+"Which IPv4 address is the loopback address?",0.0.0.0,127.0.0.1,192.168.0.1,255.255.255.255,2,15
+"Which line coding guarantees a transition in the middle of every bit?",NRZ-L,NRZ-I,Manchester,AMI,3,20
