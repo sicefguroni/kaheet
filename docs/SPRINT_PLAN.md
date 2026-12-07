@@ -68,11 +68,12 @@ Estimates are in hours of focused work. A dependency (**Deps**) should be merged
 
 ### Sprint 0: Kickoff & foundations (Mon Dec 7 – Tue Dec 8)
 
+The GitHub repo is already set up at [github.com/sicefguroni/kaheet](https://github.com/sicefguroni/kaheet). `main` only accepts changes through a PR, with 0 required approvals: getting your backup's review (§2) is a team convention.
+
 | ID | Task | Owner | Est | Deps | Acceptance criteria |
 |---|---|---|---|---|---|
 | S0-01 | Kickoff call: walk through this plan, collect role preferences and assign roles, agree on the raylib pivot, pick a daily standup time | **All** | 1 | — | Roles filled in §2; standup time set |
-| S0-02 | Create GitHub repo `kaheet`, push starter docs, protect `main` (require a PR, but **0 required approvals**: reviews are a team convention, not a GitHub setting), create the Project board and labels (`server`, `client`, `gui`, `game`, `bug`, `P0`–`P2`) | Build & Integration | 1.5 | S0-01 | All 5 members have write access; board has the S0–S3 tasks as issues |
-| S0-03 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | S0-02 | `cmake -B build && cmake --build build` works on MSYS2 UCRT64 and on Linux/WSL; the client opens an empty window |
+| S0-03 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | — | `cmake -B build && cmake --build build` works on MSYS2 UCRT64 and on Linux/WSL; the client opens an empty window |
 | S0-04 | Toolchain setup on your own laptop (MSYS2 UCRT64 or Linux), build `main`, run the client | **All** | 1 | S0-03 | Screenshot of the Kaheet window posted in the group chat |
 | S0-05 | Review and agree on protocol v1 ([PROTOCOL.md](PROTOCOL.md)) | **All** | 1 | — | Everyone has approved it; later changes go through a PR to PROTOCOL.md |
 | S0-06 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()` | Server | 4 | S0-03 | An echo test passes on Windows and Linux; no `#include <windows.h>` in any header |
@@ -156,7 +157,7 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 
 | Day | Date | Tasks | Notes |
 |---|---|---|---|
-| Mon | Dec 7 | S0-01 kickoff & role assignment, S0-02 repo, S0-03 CMake | Push a buildable skeleton tonight if possible |
+| Mon | Dec 7 | S0-01 kickoff & role assignment, S0-03 CMake | Push a buildable skeleton tonight if possible |
 | Tue | Dec 8 | S0-04 toolchains, S0-05 protocol, S0-06 net/plat, S0-07 protocol lib, S0-08 banks, S0-09 wireframes, S0-10 queue, S0-11 CI | Checkpoint C0 |
 | Wed | Dec 9 | S1-01 accept loop, S1-02 sessions, S1-04 CSV parser, S1-07 client net thread, S1-09 state machine + mock, S1-10 theme | — |
 | Thu | Dec 10 | S1-03 rooms, S1-05 game thread, S1-08 bot client, S1-11 widgets, S1-12 screens | The bot unblocks server testing; `--mock` unblocks GUI work |
@@ -191,7 +192,7 @@ S0-09 wireframes ─► S1-10 theme ─► S1-11 widgets ─► S1-12 screens �
 
 | Role | S0 | S1 | S2 | S3 | **Total** |
 |---|---|---|---|---|---|
-| Build & Integration | 12 | 9 | 7 | 12.5 | **40.5 h** |
+| Build & Integration | 10.5 | 9 | 7 | 12.5 | **39 h** |
 | Server | 7 | 13 | 11 | 11 | **42 h** |
 | Game Engine | 5 | 12 | 12 | 10 | **39 h** |
 | GUI | 6 | 13 | 12 | 13 | **44 h** |
@@ -217,7 +218,6 @@ Blockers:  need S0-07 framer merged
 3. The acceptance criteria above have been demonstrated (a screenshot or log in the PR)
 4. Unit tests exist for pure logic (protocol, CSV, scoring, ranking)
 5. Docs are updated if behavior or the protocol changed
-6. The issue has moved to **Done** on the board
 
 **Bug priorities:** **P0**: crash, hang, or blocks the demo; fix first. **P1**: visible wrong behavior. **P2**: cosmetic.
 
