@@ -27,7 +27,7 @@ There are five of us and ten days, so these rules exist to keep `main` working a
 ```
 - [ ] Task ID in the PR title (e.g. `S1-03: Room registry`); add `Fixes #__` if it fixes a bug issue
 - [ ] Builds with no new warnings, and `ctest --test-dir build` passes, on your machine
-- [ ] If CMake or `common/` changed: someone on the other OS (Windows ↔ Linux) built this branch too
+- [ ] If CMake or `common/` changed: someone on the other OS (Windows ↔ Linux/macOS) built this branch too
 - [ ] Acceptance criteria demonstrated (screenshot / log / test output below)
 - [ ] Unit tests added for pure logic (protocol, CSV, scoring, ranking)
 - [ ] PROTOCOL.md / ARCHITECTURE.md updated if behavior changed

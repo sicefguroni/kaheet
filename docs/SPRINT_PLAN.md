@@ -73,29 +73,29 @@ The GitHub repo is already set up at [github.com/sicefguroni/kaheet](https://git
 | ID | Task | Owner | Est | Deps | Acceptance criteria |
 |---|---|---|---|---|---|
 | S0-01 | Kickoff call: walk through this plan, collect role preferences and assign roles, agree on the raylib pivot, pick a daily standup time | **All** | 1 | — | Roles filled in §2; standup time set |
-| S0-03 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | — | `cmake -B build && cmake --build build` works on MSYS2 UCRT64 and on Linux/WSL; the client opens an empty window |
-| S0-04 | Toolchain setup on your own laptop (MSYS2 UCRT64 or Linux), build `main`, run the client | **All** | 1 | S0-03 | Screenshot of the Kaheet window posted in the group chat |
-| S0-05 | Review and agree on protocol v1 ([PROTOCOL.md](PROTOCOL.md)) | **All** | 1 | — | Everyone has approved it; later changes go through a PR to PROTOCOL.md |
-| S0-06 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()` | Server | 4 | S0-03 | An echo test passes on Windows and Linux; no `#include <windows.h>` in any header |
-| S0-07 | `common/protocol`: line framer (handles partial and merged TCP reads), `|` field splitter, message builders and parsers for every message type | Build & Integration | 4 | S0-05 | Unit tests cover split reads, two messages in one read, an over-long line, and an empty field |
-| S0-08 | Finalize the CSV question bank format; write 2 sample banks of 10+ questions each | Game Engine | 2 | — | Files in `data/questions/` follow the format in ARCHITECTURE.md §7 |
-| S0-09 | Wireframes for all screens (Title, Connect, Join, Host Lobby, Player Lobby, Question, Result, Leaderboard, Podium, Error); color palette; font choice (open license) | GUI | 3 | — | Wireframes posted (paper photo or Figma); palette hex codes added to ARCHITECTURE.md §8 |
-| S0-10 | Client event queue: thread-safe ring buffer of received lines (mutex), plus an `EV_DISCONNECTED` signal | Client Core & QA | 3 | S0-03 | A unit test with one producer thread and one consumer thread passes 10,000 messages in order |
+| S0-02 | CMake skeleton with targets `kaheet-server`, `kaheet-client`, `kaheet-bot`, `kaheet-tests`; raylib 5.5 through FetchContent; `-Wall -Wextra`; `Threads::Threads`; `ws2_32` on Windows | Build & Integration | 3 | — | `cmake -B build && cmake --build build` works on MSYS2 UCRT64, Linux/WSL and macOS; the client opens an empty window |
+| S0-03 | Toolchain setup on your own laptop (MSYS2 UCRT64, Linux or macOS; see ARCHITECTURE.md §9), build `main`, run the client | **All** | 1 | S0-02 | Screenshot of the Kaheet window posted in the group chat |
+| S0-04 | Review and agree on protocol v1 ([PROTOCOL.md](PROTOCOL.md)) | **All** | 1 | — | Everyone has approved it; later changes go through a PR to PROTOCOL.md |
+| S0-05 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()`; ignore `SIGPIPE` on Linux/macOS | Server | 4 | S0-02 | An echo test passes on Windows and on Linux or macOS; no `#include <windows.h>` in any header |
+| S0-06 | `common/protocol`: line framer (handles partial and merged TCP reads), `|` field splitter, message builders and parsers for every message type | Build & Integration | 4 | S0-04 | Unit tests cover split reads, two messages in one read, an over-long line, and an empty field |
+| S0-07 | Finalize the CSV question bank format; write 2 sample banks of 10+ questions each | Game Engine | 2 | — | Files in `data/questions/` follow the format in ARCHITECTURE.md §7 |
+| S0-08 | Wireframes for all screens (Title, Connect, Join, Host Lobby, Player Lobby, Question, Result, Leaderboard, Podium, Error); color palette; font choice (open license) | GUI | 3 | — | Wireframes posted (paper photo or Figma); palette hex codes added to ARCHITECTURE.md §8 |
+| S0-09 | Client event queue: thread-safe ring buffer of received lines (mutex), plus an `EV_DISCONNECTED` signal | Client Core & QA | 3 | S0-02 | A unit test with one producer thread and one consumer thread passes 10,000 messages in order |
 
 ### Sprint 1: Vertical slice (Wed Dec 9 – Fri Dec 11)
 
 | ID | Task | Owner | Est | Deps | Acceptance criteria |
 |---|---|---|---|---|---|
-| S1-01 | Server `main`: listen on a port, accept loop, one thread per connection, client cap, clean shutdown on Ctrl+C | Server | 4 | S0-06 | 20 telnet/netcat connections are accepted; Ctrl+C exits without hanging |
-| S1-02 | Client session: framed read loop, command dispatch table, per-client send mutex, cleanup on disconnect | Server | 4 | S0-07, S1-01 | Typing `PING` over netcat returns `PONG`; killing the client frees its slot |
+| S1-01 | Server `main`: listen on a port, accept loop, one thread per connection, client cap, clean shutdown on Ctrl+C | Server | 4 | S0-05 | 20 telnet/netcat connections are accepted; Ctrl+C exits without hanging |
+| S1-02 | Client session: framed read loop, command dispatch table, per-client send mutex, cleanup on disconnect | Server | 4 | S0-06, S1-01 | Typing `PING` over netcat returns `PONG`; killing the client frees its slot |
 | S1-03 | Room registry: `HOST` creates a room with a unique 6-digit PIN; `JOIN` validates the PIN and the name (unique, case-insensitive); broadcast `LOBBY` on every change | Server | 4 | S1-02 | Wrong PIN → `ERR|BAD_PIN`; duplicate name → `ERR|NAME_TAKEN`; the host sees the live list |
-| S1-04 | CSV parser (quoted fields, `""` escape, CRLF tolerance) with validation errors that show line numbers; unit tests | Game Engine | 4 | S0-08 | A bad row prints `bank.csv:7: correct index must be 1-4`; sample banks load |
+| S1-04 | CSV parser (quoted fields, `""` escape, CRLF tolerance) with validation errors that show line numbers; unit tests | Game Engine | 4 | S0-07 | A bad row prints `bank.csv:7: correct index must be 1-4`; sample banks load |
 | S1-05 | Game thread per room: `START` → broadcast `QUESTION` → collect answers until the deadline or until everyone has answered → send `REVEAL`/`RESULT` → wait for `NEXT` | Game Engine | 5 | S1-03, S1-04 | Driven by bots, a 3-question game runs through to the end on the server console |
 | S1-06 | Answer validation: reject late answers (server clock + 250 ms grace), duplicates, wrong question index, and answers from the host or non-players | Game Engine | 2 | S1-05 | Each case returns the matching `ERR` code (tested with netcat) |
-| S1-07 | Client network thread: connect, run a blocking `recv` loop through the framer, push lines to the queue; signal on disconnect; shut down cleanly when the window closes | Client Core & QA | 4 | S0-06, S0-07, S0-10 | Client prints received lines to the console; closing the window doesn't hang |
-| S1-08 | Headless bot client `kaheet-bot --server IP --pin 123456 --count N` that joins and answers randomly after a random delay | Client Core & QA | 4 | S0-06, S0-07 | 10 bots join one room and answer every question |
-| S1-09 | Client state machine + screen router (`ClientState`, `apply_message()`), plus a **`--mock` mode** that feeds scripted server lines so the GUI can be built without a server | Build & Integration | 4 | S0-07 | `--mock` steps through Lobby → Question → Result screens |
-| S1-10 | Theme module: palette constants, TTF font loading at 2–3 sizes, centered and word-wrapped text helpers | GUI | 3 | S0-09 | Long question text wraps inside a box on the test screen |
+| S1-07 | Client network thread: connect, run a blocking `recv` loop through the framer, push lines to the queue; signal on disconnect; shut down cleanly when the window closes | Client Core & QA | 4 | S0-05, S0-06, S0-09 | Client prints received lines to the console; closing the window doesn't hang |
+| S1-08 | Headless bot client `kaheet-bot --server IP --pin 123456 --count N` that joins and answers randomly after a random delay | Client Core & QA | 4 | S0-05, S0-06 | 10 bots join one room and answer every question |
+| S1-09 | Client state machine + screen router (`ClientState`, `apply_message()`), plus a **`--mock` mode** that feeds scripted server lines so the GUI can be built without a server | Build & Integration | 4 | S0-06 | `--mock` steps through Lobby → Question → Result screens |
+| S1-10 | Theme module: palette constants, TTF font loading at 2–3 sizes, centered and word-wrapped text helpers | GUI | 3 | S0-08 | Long question text wraps inside a box on the test screen |
 | S1-11 | Widgets: button (hover/press), text box (typing, backspace, max length), answer tile (color + number), countdown bar | GUI | 4 | S1-10 | Widget demo screen works with mouse and keyboard |
 | S1-12 | Screens v0: Title (Host / Join), Connect (server IP), Join (PIN + name), Lobby, Question (4 tiles + timer), Result (basic) | GUI | 5 | S1-09, S1-11 | All screens reachable in `--mock` mode |
 | S1-13 | Integration: main loop drains the queue → `apply_message()` → render; UI actions send protocol messages | Build & Integration | 4 | S1-07, S1-09, S1-12 | The C1 scenario works on one laptop (server + host + 2 clients on localhost) |
@@ -120,9 +120,9 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 | S2-11 | Leaderboard screen: top-5 bars + "You are #k: X pts behind <name>, Y pts ahead of <name>" panel | GUI | 4 | S1-12 | Handles 1st place, last place, and ties |
 | S2-12 | Podium / game-over screen (top 3 + your final rank) | Client Core & QA | 3 | S1-12 | Works in `--mock` and in a live game |
 | S2-13 | Input polish: keys 1–4 and mouse clicks; lock after answering; disable at time-up; Enter/Tab in forms; inline validation messages (bad PIN, name taken) | Client Core & QA | 3 | S1-12 | Pressing keys twice can't send two answers; error text shows under the field |
-| S2-15 | Test plan + manual test checklist (`docs/TEST_PLAN.md`) | Client Core & QA | 2 | — | Covers every feature in the proposal and every `ERR` code |
-| S2-16 | Client handling for `RANK`, `LEADERBOARD`, `GAMEOVER`, `ROOM_CLOSED`, `ERR`; "connection lost" screen with Back to Title | Build & Integration | 4 | S1-13 | Killing the server mid-game shows the error screen, not a crash |
-| S2-18 | Integration testing: run full games from the latest `main` each day, log bugs as issues, tag `v0.9` on Monday | Build & Integration | 3 | S2 tasks | C2 met, or the remaining gaps are posted in the group chat |
+| S2-14 | Test plan + manual test checklist (`docs/TEST_PLAN.md`) | Client Core & QA | 2 | — | Covers every feature in the proposal and every `ERR` code |
+| S2-15 | Client handling for `RANK`, `LEADERBOARD`, `GAMEOVER`, `ROOM_CLOSED`, `ERR`; "connection lost" screen with Back to Title | Build & Integration | 4 | S1-13 | Killing the server mid-game shows the error screen, not a crash |
+| S2-16 | Integration testing: run full games from the latest `main` each day, log bugs as issues, tag `v0.9` on Monday | Build & Integration | 3 | S2 tasks | C2 met, or the remaining gaps are posted in the group chat |
 
 ### Sprint 3: Testing, polish & exhibit prep (Tue Dec 15 – Wed Dec 16)
 
@@ -131,12 +131,12 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 | S3-01 | Bug bash (Tue morning): full games on all 5 laptops + bots; triage into P0 (crash/blocks demo), P1 (visible bug), P2 (cosmetic) | **All** | 2 | S2 tasks | Every bug is an issue with a priority and an owner |
 | S3-02 | Fix bugs in your own area, P0 first; then help others | **All** | 4 | S3-01 | No open P0 bugs by Wed afternoon |
 | S3-03 | Visual polish: screen transitions, F11 fullscreen toggle, resolution scaling for the projector; optional sound effects | GUI | 4 | S2-09 – S2-12 | Host view looks right at 1280×720 and 1920×1080 |
-| S3-05 | README user guide: how to run the server, host and players at the exhibit, with screenshots | Client Core & QA | 2 | S3-03 | A non-member can follow it and start a game |
-| S3-06 | Exhibit poster/slides: problem, architecture diagram, threading model, protocol example, scoring formula, screenshots, team | Game Engine + Server | 2 each | S2 tasks | Reviewed by the whole group Wed morning |
-| S3-07 | Demo script (3–5 min walkthrough), booth roles, backup screen recording of a full game | Build & Integration + GUI | 1 each | S3-02 | Video saved offline on 2 laptops and a USB drive |
-| S3-08 | Exhibit network kit: phone hotspot or pocket router, IP plan, steps to allow the app through Windows Firewall, fallback of running everything on one laptop via localhost | Server | 1 | S2-07 | Checklist in `docs/EXHIBIT_CHECKLIST.md` |
-| S3-09 | Full dress rehearsals (Wed afternoon and evening) on the team laptops, using the hotspot and the demo script | **All** | 2 | S3-07 | At least one run goes start to finish without stopping |
-| S3-10 | Tag `v1.0` on `main` (Wed Dec 16) | Build & Integration | 0.5 | S3-02 | Tag pushed to GitHub |
+| S3-04 | README user guide: how to run the server, host and players at the exhibit, with screenshots | Client Core & QA | 2 | S3-03 | A non-member can follow it and start a game |
+| S3-05 | Exhibit poster/slides: problem, architecture diagram, threading model, protocol example, scoring formula, screenshots, team | Game Engine + Server | 2 each | S2 tasks | Reviewed by the whole group Wed morning |
+| S3-06 | Demo script (3–5 min walkthrough), booth roles, backup screen recording of a full game | Build & Integration + GUI | 1 each | S3-02 | Video saved offline on 2 laptops and a USB drive |
+| S3-07 | Exhibit network kit: phone hotspot or pocket router, IP plan, steps to allow the app through Windows Firewall and the macOS firewall, fallback of running everything on one laptop via localhost | Server | 1 | S2-07 | Checklist in `docs/EXHIBIT_CHECKLIST.md` |
+| S3-08 | Full dress rehearsals (Wed afternoon and evening) on the team laptops, using the hotspot and the demo script | **All** | 2 | S3-06 | At least one run goes start to finish without stopping |
+| S3-09 | Tag `v1.0` on `main` (Wed Dec 16) | Build & Integration | 0.5 | S3-02 | Tag pushed to GitHub |
 
 ### Stretch goals (if time allows)
 
@@ -155,16 +155,16 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 
 | Day | Date | Tasks | Notes |
 |---|---|---|---|
-| Mon | Dec 7 | S0-01 kickoff & role assignment, S0-03 CMake | Push a buildable skeleton tonight if possible |
-| Tue | Dec 8 | S0-04 toolchains, S0-05 protocol, S0-06 net/plat, S0-07 protocol lib, S0-08 banks, S0-09 wireframes, S0-10 queue | Checkpoint C0 |
+| Mon | Dec 7 | S0-01 kickoff & role assignment, S0-02 CMake | Push a buildable skeleton tonight if possible |
+| Tue | Dec 8 | S0-03 toolchains, S0-04 protocol, S0-05 net/plat, S0-06 protocol lib, S0-07 banks, S0-08 wireframes, S0-09 queue | Checkpoint C0 |
 | Wed | Dec 9 | S1-01 accept loop, S1-02 sessions, S1-04 CSV parser, S1-07 client net thread, S1-09 state machine + mock, S1-10 theme | — |
 | Thu | Dec 10 | S1-03 rooms, S1-05 game thread, S1-08 bot client, S1-11 widgets, S1-12 screens | The bot unblocks server testing; `--mock` unblocks GUI work |
 | Fri | Dec 11 | S1-06 answer validation, S1-12 screens (finish), S1-13 integration, S1-14 LAN test + review | Checkpoint C1 |
-| **Sat** | **Dec 12** | *(optional)* S2-01 scoring, S2-02 leaderboard, S2-05 disconnects, S2-07 server CLI, S2-09 host view, S2-13 input polish, S2-15 test plan | Weekend: work if you're available |
+| **Sat** | **Dec 12** | *(optional)* S2-01 scoring, S2-02 leaderboard, S2-05 disconnects, S2-07 server CLI, S2-09 host view, S2-13 input polish, S2-14 test plan | Weekend: work if you're available |
 | **Sun** | **Dec 13** | *(optional)* S2-03 full flow, S2-06 hardening, S2-08 load test, S2-10 result screen, S2-11 leaderboard screen, S2-12 podium | Weekend: work if you're available |
-| Mon | Dec 14 | S2-04 exhibit banks, S2-16 client messages, S2-18 integration + review; finish anything left from the weekend | Checkpoint C2, tag `v0.9` |
-| Tue | Dec 15 | S3-01 bug bash (AM), S3-02 fixes, S3-03 polish, S3-06 poster draft, S3-08 network kit | — |
-| Wed | Dec 16 | S3-02 fixes, S3-05 user guide, S3-06 poster final, S3-07 demo script + video, S3-09 rehearsals, S3-10 v1.0 | Checkpoint C3, last sprint day |
+| Mon | Dec 14 | S2-04 exhibit banks, S2-15 client messages, S2-16 integration + review; finish anything left from the weekend | Checkpoint C2, tag `v0.9` |
+| Tue | Dec 15 | S3-01 bug bash (AM), S3-02 fixes, S3-03 polish, S3-05 poster draft, S3-07 network kit | — |
+| Wed | Dec 16 | S3-02 fixes, S3-04 user guide, S3-05 poster final, S3-06 demo script + video, S3-08 rehearsals, S3-09 v1.0 | Checkpoint C3, last sprint day |
 | Thu/Fri | Dec 17–18 | **Exhibit** | Bring hotspot, chargers, HDMI adapter, USB drive |
 
 ---
@@ -172,11 +172,11 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 ## 6. Dependencies
 
 ```
-S0-05 Protocol agreed
-   └─► S0-07 protocol lib ─┬─► S1-02 session ─► S1-03 rooms ─► S1-05 game thread ─► S2-03 full flow ─┐
+S0-04 Protocol agreed
+   └─► S0-06 protocol lib ─┬─► S1-02 session ─► S1-03 rooms ─► S1-05 game thread ─► S2-03 full flow ─┐
                            │                                                                      ├─► S3 bug bash ─► v1.0
-S0-06 net/plat ────────────┴─► S1-07 client net thread ─► S1-13 integration ─► S2-16 client msgs ───┤
-S0-09 wireframes ─► S1-10 theme ─► S1-11 widgets ─► S1-12 screens ─► S2-09/10/11 styled screens ────┘
+S0-05 net/plat ────────────┴─► S1-07 client net thread ─► S1-13 integration ─► S2-15 client msgs ───┤
+S0-08 wireframes ─► S1-10 theme ─► S1-11 widgets ─► S1-12 screens ─► S2-09/10/11 styled screens ────┘
 ```
 
 **How the roles avoid blocking each other:**
@@ -192,7 +192,7 @@ S0-09 wireframes ─► S1-10 theme ─► S1-11 widgets ─► S1-12 screens �
 ```
 Yesterday: S1-03 rooms — PIN generation done, JOIN validation 80%
 Today:     finish S1-03, start S2-05
-Blockers:  need S0-07 framer merged
+Blockers:  need S0-06 framer merged
 ```
 
 **Bug priorities:** **P0**: crash, hang, or blocks the demo; fix first. **P1**: visible wrong behavior. **P2**: cosmetic.
@@ -205,8 +205,8 @@ Blockers:  need S0-07 framer merged
 |---|---|---|---|---|
 | `windows.h` name clashes with raylib (`Rectangle`, `CloseWindow`, `DrawText`, `PlaySound`) | High | Build breaks | Winsock is included **only** in `common/net_win32.c`; `net.h` exposes opaque types; never put raylib and networking headers in the same file | Server |
 | Race conditions / deadlocks on the server | Medium | Crash or hang mid-demo | Fixed lock order (ARCHITECTURE.md §5); bot load test (S2-08) | Server, Game Engine |
-| Members' laptops can't build raylib | Medium | Lost days | Day-1 toolchain check (S0-04); PRs that change CMake or `common/` get built on both Windows and Linux before merging; fallback `pacman -S mingw-w64-ucrt-x86_64-raylib` | Build & Integration |
-| Exhibit Wi-Fi blocks peer connections (client isolation) or Windows Firewall blocks the port | High | Demo fails | Bring our own hotspot/router; firewall steps in the checklist; localhost fallback; backup video | Server |
+| Members' laptops can't build raylib | Medium | Lost days | Day-1 toolchain check (S0-03); PRs that change CMake or `common/` get built on both Windows and Linux/macOS before merging; fallback `pacman -S mingw-w64-ucrt-x86_64-raylib` | Build & Integration |
+| Exhibit Wi-Fi blocks peer connections (client isolation) or the laptop firewall (Windows/macOS) blocks the port | High | Demo fails | Bring our own hotspot/router; firewall steps in the checklist; localhost fallback; backup video | Server |
 | Schedule slip (10 days, finals season) | High | Missing features | Integrate daily; stretch goals last; backup roles; bots replace manual testing | All |
 | Integration surprises late | Medium | Last-minute bugs | Vertical slice by Day 5 (C1); integrate daily, not at the end | Build & Integration |
 | raylib web builds can't open raw TCP sockets | — | No browser/phone clients | Out of scope: desktop clients only; noted in the poster as future work | — |
@@ -218,11 +218,11 @@ Blockers:  need S0-07 framer merged
 | Proposal item | Delivered by |
 |---|---|
 | Language: C | Whole codebase (C11) |
-| Networking: TCP | S0-06, S0-07, S1-01, S1-02, S1-07 |
+| Networking: TCP | S0-05, S0-06, S1-01, S1-02, S1-07 |
 | Multithreaded server | S1-01, S1-02, S1-05, S2-08 |
-| Two-thread client | S0-10, S1-07, S1-13 |
+| Two-thread client | S0-09, S1-07, S1-13 |
 | ~~TUI~~ → **raylib GUI**: color-coded tiles (Red/Blue/Yellow/Green), countdown bars, hotkeys 1–4 | S1-10, S1-11, S1-12, S2-09 – S2-13, S3-03 |
-| CSV question banks | S0-08, S1-04, S2-04 |
+| CSV question banks | S0-07, S1-04, S2-04 |
 | Lobby & rooms with PIN + unique names | S1-03, S2-09 |
 | Game screen: question, timer, 4 choices, press 1–4 | S1-12, S2-13 |
 | Timed questions, synchronized, late answers rejected | S1-05, S1-06 |

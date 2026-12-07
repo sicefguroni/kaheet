@@ -1,6 +1,6 @@
 # Kaheet Wire Protocol — v1
 
-> **Status:** DRAFT. To be agreed by all 5 members by Tue Dec 8 (task S0-05). After that, change it by PR to this file **before** changing code, so the client and server stay in sync.
+> **Status:** DRAFT. To be agreed by all 5 members by Tue Dec 8 (task S0-04). After that, change it by PR to this file **before** changing code, so the client and server stay in sync.
 
 ## 1. Transport & framing
 
@@ -103,7 +103,7 @@ all   ← GAMEOVER|2|Ana:9400,Ben:7150
 ```
 # terminal 1
 ./build/kaheet-server --port 5137
-# terminal 2 (Linux/WSL: nc · Windows: ncat from nmap)
+# terminal 2 (Linux/WSL/macOS: nc · Windows: ncat from nmap)
 nc 127.0.0.1 5137
 PING
 HOST|networking.csv
