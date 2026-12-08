@@ -53,7 +53,7 @@ target_link_libraries(
 
 # Windows socket library
 
-if(Win32)
+if(WIN32)
   target_link_libraries(
     kaheet-common
     INTERFACE
