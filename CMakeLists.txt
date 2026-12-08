@@ -1,0 +1,152 @@
+
+cmake_minimum_required(VERSION 3.20)
+
+project(kaheet VERSION 0.1.0 LANGUAGES C)
+
+# C language configuration 
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+# dependencies 
+
+include(FetchContent)
+
+# disable raylib examples and games
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+
+# fetch the exact raylib version specified 
+
+FetchContent_Declare(
+  raylib
+  GIT_REPOSITORY https://github.com/raysan5/raylib.git 
+  GIT_TAG 5.5
+  GIT_SHALLOW TRUE
+)
+
+FetchContent_MakeAvailable(raylib)
+
+# POSIX threads including the MSYS2 winpthreads implementation 
+
+find_package(Threads REQUIRED)
+
+# shared project configuration
+
+add_library(kaheet-common INTERFACE)
+
+target_include_directories(
+  kaheet-common 
+  INTERFACE
+      "${CMAKE_CURRENT_SOURCE_DIR}/common"
+)
+
+target_link_libraries(
+  kaheet-common 
+  INTERFACE
+      Threads::Threads 
+)
+
+# Windows socket library
+
+if(Win32)
+  target_link_libraries(
+    kaheet-common
+    INTERFACE
+      ws2_32
+  )
+endif()
+
+# Compiler warnings
+
+function(kaheet_enable_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4)
+  else()
+    target_compile_options(
+      ${target}
+      PRIVATE 
+          -Wall
+          -Wextra
+    )
+  endif()
+endfunction()
+
+
+# Server 
+
+add_executable(
+  kaheet-server
+  server/main.c
+)
+
+target_link_libraries(
+  kaheet-server
+  PRIVATE
+    kaheet-common 
+)
+
+kaheet_enable_warnings(kaheet-server)
+
+
+# Client 
+
+add_executable(
+  kaheet-client
+  client/main.c 
+)
+
+target_link_libraries(
+  kaheet-client
+  PRIVATE
+    kaheet-common
+    raylib 
+)
+
+kaheet_enable_warnings(kaheet-client)
+
+# Bot 
+
+add_executable(
+  kaheet-bot
+  bot/main.c 
+)
+
+target_link_libraries(
+  kaheet-bot
+  PRIVATE
+    kaheet-common 
+)
+
+kaheet_enable_warnings(kaheet-bot)
+
+
+# Tests 
+
+enable_testing()
+
+add_executable(
+  kaheet-tests
+  tests/test_main.c 
+)
+
+target_link_libraries(
+  kaheet-tests 
+  PRIVATE 
+    kaheet-common 
+)
+
+kaheet_enable_warnings(kaheet-tests)
+
+add_test(
+  NAME kaheet-tests 
+  COMMAND kaheet-tests 
+)
+
+
+
+
