@@ -35,19 +35,32 @@ FetchContent_MakeAvailable(raylib)
 
 find_package(Threads REQUIRED)
 
-# shared project configuration
+# Platform-specific source selection
+if(WIN32)
+  set(KAHEET_PLATFORM_SOURCES common/net_win32.c)
+else()
+  set(KAHEET_PLATFORM_SOURCES  
+      common/net_posix.c
+      common/plat.c
+    )
+endif()
 
-add_library(kaheet-common INTERFACE)
+# Shared common library 
+add_library(
+  kaheet-common
+  STATIC
+      ${KAHEET_PLATFORM_SOURCES}
+)
 
 target_include_directories(
   kaheet-common 
-  INTERFACE
+  PUBLIC
       "${CMAKE_CURRENT_SOURCE_DIR}/common"
 )
 
 target_link_libraries(
   kaheet-common 
-  INTERFACE
+  PUBLIC
       Threads::Threads 
 )
 
@@ -56,7 +69,7 @@ target_link_libraries(
 if(WIN32)
   target_link_libraries(
     kaheet-common
-    INTERFACE
+    PUBLIC 
       ws2_32
   )
 endif()
@@ -76,6 +89,7 @@ function(kaheet_enable_warnings target)
   endif()
 endfunction()
 
+kaheet_enable_warnings(kaheet-common)
 
 # Server 
 
@@ -146,7 +160,4 @@ add_test(
   NAME kaheet-tests 
   COMMAND kaheet-tests 
 )
-
-
-
 
