@@ -198,11 +198,12 @@ question,choice1,choice2,choice3,choice4,correct,time_limit
 
 | Element | Spec |
 |---|---|
-| Answer tiles | 1 = **Red** `#E5484D` · 2 = **Blue** `#3E63DD` · 3 = **Yellow** `#F5B700` · 4 = **Green** `#30A46C` (placeholders; the GUI role sets the final palette in S0-08), with a big number on each tile so it doesn't rely on color alone |
+| Theme & Palette | "Network lab" dark high-contrast theme: `UI_BG` `#0A1624` (window), `UI_BAR` `#050D16` (top/bottom bars), `UI_SURFACE` `#13283F` (panels/cards), `UI_ACCENT` `#4CC9F0` (borders/headings/leaderboard bars), `UI_OK` `#5EF38C` (correct/primary/TTL bar), `UI_GOLD` `#FFD166` (1st place/score highlights), `UI_DANGER` `#F88687` (errors/timeout/TTL < 5 s), `UI_MUTED` `#24405F` (empty TTL segments/disabled) |
+| Answer tiles | 1 = **Red** `#B4232F` (white text) · 2 = **Blue** `#1D58B8` (white text) · 3 = **Yellow** `#F2C230` (dark text `#050D16`) · 4 = **Green** `#1F7A45` (white text), with a big number on each tile so it doesn't rely on color alone |
 | Base window | 1280×720, resizable; F11 toggles fullscreen; layout uses fractions of `GetScreenWidth()`/`GetScreenHeight()` so it scales to the projector |
-| Fonts | One open-license TTF (e.g. from Google Fonts, OFL) loaded with `LoadFontEx` at 24/40/72 px; license file kept in `assets/fonts/` |
-| Countdown | Shrinking horizontal bar + seconds number; turns red under 5 s |
-| Host view | Readable from 5 m away: PIN in 120 px or larger, high contrast, no small text |
+| Fonts | **Pixelify Sans** (`TEXTURE_FILTER_POINT`) for headings, labels, and the 128 px host PIN; **JetBrains Mono** (`TEXTURE_FILTER_BILINEAR`) for question, answer, and body text (avoiding Pixelify Sans `C` vs `O` ambiguity). Loaded via `LoadFontEx` at 24/40/72/128 px; OFL licenses kept in `assets/fonts/` |
+| Countdown | Segmented horizontal bar + seconds number; turns red (`UI_DANGER`) under 5 s |
+| Host view | Readable from 5 m away: PIN in 128 px, high contrast, no small text |
 | Input | Text boxes are built on `GetCharPressed()`/`IsKeyPressed(KEY_BACKSPACE)`; answers use keys `1`–`4` (and the numpad) or mouse clicks |
 
 ## 9. Build
