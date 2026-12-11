@@ -37,6 +37,15 @@ static int test_valid(void) {
     CHECK(f, parse(HEADER "Q?,a,b,c,d,1,10\n"));
     CHECK(f, strcmp(bank->title, "bank.csv") == 0);
 
+    /* UTF-8 BOM (added by Excel) is skipped, so the title is still read. */
+    CHECK(f, parse("\xEF\xBB\xBF# title: BOM Bank\n" HEADER "Q?,a,b,c,d,1,10\n"));
+    CHECK(f, strcmp(bank->title, "BOM Bank") == 0);
+    CHECK(f, parse("\xEF\xBB\xBF" HEADER "Q?,a,b,c,d,1,10\n"));
+    CHECK(f, bank->count == 1);
+
+    /* The title must be on line 1: after a blank line it is not a title. */
+    CHECK(f, fails_on_line("\n# title: Late\n" HEADER "Q?,a,b,c,d,1,10\n", ":2:"));
+
     /* Windows line endings and a trailing blank line. */
     CHECK(f, parse("question,choice1,choice2,choice3,choice4,correct,time_limit\r\n"
                    "Q1?,a,b,c,d,1,10\r\nQ2?,a,b,c,d,4,60\r\n\r\n"));
@@ -65,6 +74,16 @@ static int test_quotes(void) {
 
     /* A quote that is never closed. */
     CHECK(f, fails_on_line(HEADER "\"Unclosed,a,b,c,d,1,10\n", ":2:"));
+
+    /* Text after a closing quote. */
+    CHECK(f, fails_on_line(HEADER "\"abc\"x,a,b,c,d,1,10\n", ":2:"));
+    CHECK(f, strstr(err, "after a closing quote") != NULL);
+    CHECK(f, fails_on_line(HEADER "Q?,\"a\" ,b,c,d,1,10\n", ":2:"));
+
+    /* A quote inside an unquoted field is kept as a literal character. */
+    CHECK(f, parse(HEADER "5\" floppy?,a,b\"c,c,d,1,10\n"));
+    CHECK(f, strcmp(bank->questions[0].text, "5\" floppy?") == 0);
+    CHECK(f, strcmp(bank->questions[0].choices[1], "b\"c") == 0);
 
     return f;
 }
@@ -95,6 +114,13 @@ static int test_errors(void) {
     CHECK(f, fails_on_line(HEADER "A|B?,a,b,c,d,1,10\n", ":2:"));
     CHECK(f, fails_on_line(HEADER "Q?,a,b|x,c,d,1,10\n", ":2:"));
 
+    /* Empty question or choice. */
+    CHECK(f, fails_on_line(HEADER ",a,b,c,d,1,10\n", ":2:"));
+    CHECK(f, strstr(err, "question is empty") != NULL);
+    CHECK(f, fails_on_line(HEADER "Q?,a,,c,d,1,10\n", ":2:"));
+    CHECK(f, strstr(err, "choice is empty") != NULL);
+    CHECK(f, fails_on_line(HEADER "\"\",a,b,c,d,1,10\n", ":2:"));
+
     /* Empty bank. */
     CHECK(f, !parse(HEADER));
     CHECK(f, !parse(""));
@@ -124,6 +150,13 @@ static int test_limits(void) {
     strcpy(p + 201, ",a,b,c,d,1,10\n");
     CHECK(f, fails_on_line(text, ":2:"));
 
+    /* Choice of exactly 60 chars is OK. */
+    p = text + sprintf(text, HEADER "Q?,");
+    memset(p, 'c', 60);
+    strcpy(p + 60, ",b,c,d,1,10\n");
+    CHECK(f, parse(text));
+    CHECK(f, strlen(bank->questions[0].choices[0]) == 60);
+
     /* Choice of 61 chars is too long. */
     p = text + sprintf(text, HEADER "Q?,");
     memset(p, 'c', 61);
@@ -139,6 +172,26 @@ static int test_limits(void) {
     CHECK(f, bank->count == 100);
     sprintf(p, "Q100?,a,b,c,d,1,10\n");
     CHECK(f, fails_on_line(text, ":102:"));
+
+    /* Title of exactly 63 chars is OK, 64 is too long. */
+    p = text + sprintf(text, "# title: ");
+    memset(p, 't', 63);
+    sprintf(p + 63, "\n" HEADER "Q?,a,b,c,d,1,10\n");
+    CHECK(f, parse(text));
+    CHECK(f, strlen(bank->title) == 63);
+
+    p = text + sprintf(text, "# title: ");
+    memset(p, 't', 64);
+    sprintf(p + 64, "\n" HEADER "Q?,a,b,c,d,1,10\n");
+    CHECK(f, fails_on_line(text, ":1:"));
+    CHECK(f, strstr(err, "title is longer") != NULL);
+
+    /* A line of 2048+ chars is rejected, not cut off. */
+    p = text + sprintf(text, HEADER);
+    memset(p, 'q', 3000);
+    strcpy(p + 3000, ",a,b,c,d,1,10\n");
+    CHECK(f, fails_on_line(text, ":2:"));
+    CHECK(f, strstr(err, "line is too long") != NULL);
 
     free(text);
     return f;

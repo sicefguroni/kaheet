@@ -160,7 +160,8 @@ static const char *bank_check_row(Fields fields, Question *q) {
     return NULL;
 }
 
-static void bank_read_title(const char *line, char *title, size_t cap) {
+/* Returns false if the title doesn't fit in cap. */
+static bool bank_read_title(const char *line, char *title, size_t cap) {
     const char *start = line + strlen(TITLE_PREFIX);
     size_t len;
 
@@ -172,10 +173,11 @@ static void bank_read_title(const char *line, char *title, size_t cap) {
         len--;
     }
     if (len >= cap) {
-        len = cap - 1;
+        return false;
     }
     memcpy(title, start, len);
     title[len] = '\0';
+    return true;
 }
 
 bool bank_parse(const char *text, const char *filename,
@@ -203,7 +205,10 @@ bool bank_parse(const char *text, const char *filename,
             continue;
         }
         if (line_no == 1 && strncmp(line, TITLE_PREFIX, strlen(TITLE_PREFIX)) == 0) {
-            bank_read_title(line, out->title, sizeof(out->title));
+            if (!bank_read_title(line, out->title, sizeof(out->title))) {
+                return bank_fail(err, err_len, filename, line_no,
+                                 "title is longer than %d characters", BANK_TITLE_MAX);
+            }
             continue;
         }
         if (!have_header) {
@@ -282,6 +287,11 @@ bool bank_load(const char *path, QuestionBank *out, char *err, size_t err_len) {
         return bank_fail(err, err_len, path, 0, "out of memory");
     }
     got = fread(text, 1, (size_t)size, file);
+    if (got != (size_t)size || ferror(file)) {
+        fclose(file);
+        free(text);
+        return bank_fail(err, err_len, path, 0, "cannot read file");
+    }
     fclose(file);
     text[got] = '\0';
 
