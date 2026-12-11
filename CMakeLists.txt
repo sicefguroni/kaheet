@@ -161,3 +161,26 @@ add_test(
   COMMAND kaheet-tests 
 )
 
+
+# POSIX TCP networking tests (macOS/Linux)
+if(NOT WIN32)
+  add_executable(
+    kaheet-net-tests
+    tests/test_net.c
+  )
+
+  target_link_libraries(
+    kaheet-net-tests
+    PRIVATE
+      kaheet-common
+      Threads::Threads
+  )
+
+  kaheet_enable_warnings(kaheet-net-tests)
+
+  add_test(
+    NAME kaheet-net-tests
+    COMMAND kaheet-net-tests
+  )
+endif()
+
