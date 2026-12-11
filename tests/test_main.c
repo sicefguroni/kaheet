@@ -1,7 +1,19 @@
 #include <stdio.h>
 
-int main(void) {
-    printf("Kaheet test scaffold.\n");
+/* Each test file exposes one `int test_<module>(void)` that returns its failure count. */
+int test_csv(void);
 
+int main(void) {
+    int failures = 0;
+
+    failures += test_csv();
+
+    if (failures != 0)
+    {
+        fprintf(stderr, "%d check(s) failed\n", failures);
+        return 1;
+    }
+
+    printf("All tests passed.\n");
     return 0;
 }
