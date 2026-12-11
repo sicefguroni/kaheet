@@ -98,6 +98,7 @@ add_executable(
   server/main.c
   server/question_bank.c
   server/scoring.c
+  server/leaderboard.c
 )
 
 target_link_libraries(
@@ -154,6 +155,8 @@ add_executable(
   server/question_bank.c
   tests/test_scoring.c
   server/scoring.c
+  tests/test_leaderboard.c
+  server/leaderboard.c
 )
 
 target_include_directories(
