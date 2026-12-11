@@ -4,6 +4,7 @@
 int test_event_queue(void);
 int test_csv(void);
 int test_scoring(void);
+int test_protocol(void);
 
 int main(void) {
     int failures = 0;
@@ -11,6 +12,7 @@ int main(void) {
     failures += test_event_queue();
     failures += test_csv();
     failures += test_scoring();
+    failures += test_protocol();
 
     if (failures != 0) {
         fprintf(stderr, "%d check(s) failed\n", failures);
