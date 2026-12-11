@@ -88,7 +88,7 @@ The GitHub repo is already set up at [github.com/sicefguroni/kaheet](https://git
 
 | Done | ID | Task | Owner | PR | Est | Deps | Acceptance criteria |
 |:---:|---|---|---|---|---|---|---|
-| [ ] | S1-01 | Server `main`: listen on a port, accept loop, one thread per connection, client cap, clean shutdown on Ctrl+C | Server |  | 4 | S0-05 | 20 telnet/netcat connections are accepted; Ctrl+C exits without hanging |
+| [x] | S1-01 | Server `main`: listen on a port, accept loop, one thread per connection, client cap, clean shutdown on Ctrl+C | Server | [#12](https://github.com/sicefguroni/kaheet/pull/12) | 4 | S0-05 | 20 telnet/netcat connections are accepted; Ctrl+C exits without hanging |
 | [ ] | S1-02 | Client session: framed read loop, command dispatch table, per-client send mutex, cleanup on disconnect | Server |  | 4 | S0-06, S1-01 | Typing `PING` over netcat returns `PONG`; killing the client frees its slot |
 | [ ] | S1-03 | Room registry: `HOST` creates a room with a unique 6-digit PIN; `JOIN` validates the PIN and the name (unique, case-insensitive); broadcast `LOBBY` on every change | Server |  | 4 | S1-02 | Wrong PIN → `ERR\|BAD_PIN`; duplicate name → `ERR\|NAME_TAKEN`; the host sees the live list |
 | [x] | S1-04 | CSV parser (quoted fields, `""` escape, CRLF tolerance) with validation errors that show line numbers; unit tests | Game Engine | [#11](https://github.com/sicefguroni/kaheet/pull/11) | 4 | S0-07 | A bad row prints `bank.csv:7: correct index must be 1-4`; sample banks load |

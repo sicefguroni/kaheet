@@ -14,6 +14,12 @@
 
 typedef uintptr_t net_sock;
 
+typedef enum {
+    NET_WAIT_ERROR = -1,
+    NET_WAIT_TIMEOUT = 0,
+    NET_WAIT_READY = 1
+} net_wait_result;
+
 #define NET_INVALID_SOCK ((net_sock)UINTPTR_MAX)
 
 // Initialize and clean up the networking subsystem
@@ -41,6 +47,17 @@ net_sock net_listen(uint16_t port, int backlog);
 //
 // Returns NET_INVALID_SOCK on failure
 net_sock net_accept(net_sock listener);
+
+// Wait until a socket is readable or the timeout expires
+//
+// Returns:
+//    NET_WAIT_READY: socket is ready for reading
+//    NET_WAIT_TIMEOUT: no activity before timeout
+//    NET_WAIT_ERROR: an error occurred
+net_wait_result net_wait_readable(
+    net_sock sock,
+    uint32_t timeout_ms
+);
 
 // Connect to a TCP server
 //

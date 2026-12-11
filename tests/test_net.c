@@ -1,8 +1,9 @@
 
 #include "net.h"
-#include "plat.h"
 
 #include <pthread.h>
+#include "plat.h"
+
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>

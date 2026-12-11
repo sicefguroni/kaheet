@@ -203,3 +203,4 @@ add_test(
   COMMAND kaheet-net-tests
 )
 
+set_tests_properties(kaheet-net-tests PROPERTIES TIMEOUT 60)

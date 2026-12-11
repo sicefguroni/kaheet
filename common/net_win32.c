@@ -541,3 +541,39 @@ void plat_sleep_ms(uint32_t duration_ms) {
     Sleep((DWORD)duration_ms);
 }
 
+net_wait_result net_wait_readable(
+    net_sock sock,
+    uint32_t timeout_ms
+){
+    fd_set read_set;
+    struct timeval timeout;
+    int result;
+
+  if(!net_initialized || sock == NET_INVALID_SOCK){
+    WSASetLastError(
+    net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
+   );
+    return NET_WAIT_ERROR;
+   }
+
+    FD_ZERO(&read_set);
+    FD_SET(net_to_socket(sock), &read_set);
+
+    timeout.tv_sec = (long)(timeout_ms / 1000);
+    timeout.tv_usec = (long)((timeout_ms % 1000) * 1000);
+
+    result = select(
+      0,
+      &read_set,
+      NULL,
+      NULL,
+      &timeout
+  );
+
+  if(result == SOCKET_ERROR){
+     return NET_WAIT_ERROR;
+  }
+
+  return result > 0 ? NET_WAIT_READY : NET_WAIT_TIMEOUT;
+}
+
