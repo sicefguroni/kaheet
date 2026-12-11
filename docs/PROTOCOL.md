@@ -42,7 +42,7 @@
 | `RESULT` | `q`, `your_choice`, `is_correct`, `points`, `total`, `streak` | each player | Your outcome for this question (`your_choice` 0 = no answer) |
 | `RANK` | `rank`, `n`, `ahead_name`, `ahead_gap`, `behind_name`, `behind_gap` | each player | Your place and the nearest players above and below (`-`/`0` when none) |
 | `LEADERBOARD` | `k`, `entries` | everyone | Top 5, e.g. `LEADERBOARD|3|Ana:2850,Ben:1900,Cy:950` |
-| `GAMEOVER` | `k`, `entries` | everyone | Final top 3 (podium); followed by a final `RANK` to each player |
+| `GAMEOVER` | `k`, `entries` | everyone | Final top 3 (podium), plus anyone tied with 3rd place, so `k` can be more than 3; followed by a final `RANK` to each player |
 | `ROOM_CLOSED` | `reason` | players | Host left or the server is shutting down |
 | `PONG` | — | sender | Reply to `PING` |
 | `ERR` | `code`, `message` | sender | Request rejected; the connection stays open |
