@@ -14,11 +14,11 @@ A live, multiplayer, multiple-choice quiz game in C, built for CMSC 137. A host 
 
 | Role | Member | Reviewed by |
 |---|---|---|
-| Build & Integration (repo, build, protocol, integration) | Dominique | Angelle |
+| Build & Integration (repo, build, protocol, integration) | Cef | Angelle |
 | Server (networking & concurrency) | Francis | Aira |
 | Game Engine (game logic & question data) | Aira | Francis |
-| GUI (raylib screens) | Angelle | Cef |
-| Client Core & QA (client networking, testing) | Cef | Dominique |
+| GUI (raylib screens) | Angelle | Dominique |
+| Client Core & QA (client networking, testing) | Dominique | Cef |
 
 ## Docs
 
