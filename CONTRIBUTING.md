@@ -17,7 +17,7 @@ There are five of us and ten days, so these rules exist to keep `main` working a
    ```
    Format: `<task-id>: <imperative summary>` (≤ 72 chars).
 4. **Open a PR early** (as a draft is fine) titled `S1-03: Room registry`. Fill in the checklist below.
-5. **Always get 1 approving review from your backup before merging.** GitHub won't enforce this; it's our convention (see SPRINT_PLAN §2): Francis ⇄ Aira; Angelle reviews Dominique, Cef reviews Angelle, Dominique reviews Cef. If the PR also changes another role's modules, that role's owner reviews too. A change to `common/` needs a review from each role that uses the changed code. Reviewers respond within **12 hours**.
+5. **Always get 1 approving review from your backup before merging.** GitHub won't enforce this; it's our convention (see SPRINT_PLAN §2): Francis ⇄ Aira; Angelle reviews Cef, Dominique reviews Angelle, Cef reviews Dominique. If the PR also changes another role's modules, that role's owner reviews too. A change to `common/` needs a review from each role that uses the changed code. Reviewers respond within **12 hours**.
 6. **Squash-merge** once your backup approves. GitHub deletes the branch automatically.
 
 **Never push directly to `main`.** Keep `main` runnable at all times, especially during Sprint 3 (Dec 15–16) when we rehearse from it.
@@ -31,6 +31,7 @@ There are five of us and ten days, so these rules exist to keep `main` working a
 - [ ] Acceptance criteria demonstrated (screenshot / log / test output below)
 - [ ] Unit tests added for pure logic (protocol, CSV, scoring, ranking)
 - [ ] PROTOCOL.md / ARCHITECTURE.md updated if behavior changed
+- [ ] The task's row in SPRINT_PLAN.md is ticked `[x]` and has this PR's link (add it in a commit after the PR is opened)
 ```
 
 ## C style

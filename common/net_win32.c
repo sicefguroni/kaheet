@@ -444,6 +444,10 @@ ptrdiff_t net_recv(
 
 // Shut down both directions of a connection.
 bool net_shutdown(net_sock sock) {
+    SOCKET native;
+    bool shut_down;
+    int saved_error;
+
     if (!net_initialized || sock == NET_INVALID_SOCK) {
         WSASetLastError(
             net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
@@ -451,7 +455,15 @@ bool net_shutdown(net_sock sock) {
         return false;
     }
 
-    return shutdown(net_to_socket(sock), SD_BOTH) != SOCKET_ERROR;
+    native = net_to_socket(sock);
+    shut_down = shutdown(native, SD_BOTH) != SOCKET_ERROR;
+    saved_error = WSAGetLastError();
+
+    // On Windows, shutdown() alone leaves a recv() on another thread waiting.
+    CancelIoEx((HANDLE)native, NULL);
+    WSASetLastError(saved_error);
+
+    return shut_down;
 }
 
 // Close a socket and release its resources.
