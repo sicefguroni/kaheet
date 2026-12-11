@@ -94,6 +94,10 @@ ptrdiff_t net_recv(
 // Shut down both directions of a connection
 //
 // Does not close the socket handle
+//
+// A thread blocked in net_recv() on this socket is woken. Its call
+// returns 0 or -1 depending on the platform, so treat both as
+// "connection ended"
 bool net_shutdown(net_sock sock);
 
 // Close a socket and release its resources
