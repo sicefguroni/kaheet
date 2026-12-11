@@ -3,6 +3,7 @@
 /* Each test file exposes one `int test_<module>(void)` that returns its failure count. */
 int test_event_queue(void);
 int test_csv(void);
+int test_scoring(void);
 int test_leaderboard(void);
 
 int main(void) {
@@ -10,6 +11,7 @@ int main(void) {
 
     failures += test_event_queue();
     failures += test_csv();
+    failures += test_scoring();
     failures += test_leaderboard();
 
     if (failures != 0) {

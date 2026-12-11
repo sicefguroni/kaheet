@@ -81,7 +81,7 @@ The GitHub repo is already set up at [github.com/sicefguroni/kaheet](https://git
 | [x] | S0-05 | `common/net` + `common/plat`: socket abstraction (Win32 and POSIX), `plat_now_ms()` monotonic clock, `plat_sleep_ms()`, `net_send_all()`; ignore `SIGPIPE` on Linux/macOS | Server | [#6](https://github.com/sicefguroni/kaheet/pull/6) | 4 | S0-02 | An echo test passes on Windows and on Linux or macOS; no `#include <windows.h>` in any header |
 | [ ] | S0-06 | `common/protocol`: line framer (handles partial and merged TCP reads), `\|` field splitter, message builders and parsers for every message type | Build & Integration |  | 4 | S0-04 | Unit tests cover split reads, two messages in one read, an over-long line, and an empty field |
 | [x] | S0-07 | Finalize the CSV question bank format; write 2 sample banks of 10+ questions each | Game Engine | [#8](https://github.com/sicefguroni/kaheet/pull/8) | 2 | — | Files in `data/questions/` follow the format in ARCHITECTURE.md §7 |
-| [ ] | S0-08 | Wireframes for all screens (Title, Connect, Join, Host Lobby, Player Lobby, Question, Result, Leaderboard, Podium, Error); color palette; font choice (open license) | GUI |  | 3 | — | Wireframes posted (paper photo or Figma); palette hex codes added to ARCHITECTURE.md §8 |
+| [x] | S0-08 | Wireframes for all screens (Title, Connect, Join, Host Lobby, Player Lobby, Question, Result, Leaderboard, Podium, Error); color palette; font choice (open license) | GUI | [#14](https://github.com/sicefguroni/kaheet/pull/14) | 3 | — | Wireframes posted (paper photo or Figma); palette hex codes added to ARCHITECTURE.md §8 |
 | [x] | S0-09 | Client event queue: thread-safe ring buffer of received lines (mutex), plus an `EV_DISCONNECTED` signal | Client Core & QA | [#7](https://github.com/sicefguroni/kaheet/pull/7) | 3 | S0-02 | A unit test with one producer thread and one consumer thread passes 10,000 messages in order |
 
 ### Sprint 1: Vertical slice (Wed Dec 9 – Fri Dec 11)
@@ -109,7 +109,7 @@ Sat and Sun are optional work days; see the day-by-day plan in §5.
 
 | Done | ID | Task | Owner | PR | Est | Deps | Acceptance criteria |
 |:---:|---|---|---|---|---|---|---|
-| [ ] | S2-01 | Scoring module: speed formula + streak bonus as pure functions (ARCHITECTURE.md §6); unit tests | Game Engine |  | 3 | — | Tests cover instant, half-time, last-millisecond, wrong, and streaks 1–7 |
+| [x] | S2-01 | Scoring module: speed formula + streak bonus as pure functions (ARCHITECTURE.md §6); unit tests | Game Engine | [#13](https://github.com/sicefguroni/kaheet/pull/13) | 3 | — | Tests cover instant, half-time, last-millisecond, wrong, and streaks 1–7 |
 | [ ] | S2-02 | Leaderboard: sort, competition ranking (1,2,2,4), top-5 `LEADERBOARD` broadcast, per-player `RANK` with nearest ahead/behind and point gaps | Game Engine |  | 4 | S2-01 | Tests cover ties, first place (no one ahead), last place (no one behind), and a single player |
 | [ ] | S2-03 | Full game flow: loop over all questions, host `NEXT`, `GAMEOVER` with the top 3, room teardown | Game Engine |  | 3 | S2-02 | A 15-question game with 10 bots finishes; the room is freed |
 | [ ] | S2-04 | Exhibit question banks: **CMSC 137 networking trivia**, general knowledge, and a fun/pop-culture bank (15+ each, facts double-checked) | Game Engine |  | 2 | S1-04 | All three load with no warnings; another member has proofread them |

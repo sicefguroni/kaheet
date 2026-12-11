@@ -97,6 +97,7 @@ add_executable(
   kaheet-server
   server/main.c
   server/question_bank.c
+  server/scoring.c
   server/leaderboard.c
 )
 
@@ -152,6 +153,8 @@ add_executable(
   client/event_queue.c
   tests/test_csv.c
   server/question_bank.c
+  tests/test_scoring.c
+  server/scoring.c
   tests/test_leaderboard.c
   server/leaderboard.c
 )
