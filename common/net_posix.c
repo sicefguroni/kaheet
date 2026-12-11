@@ -11,6 +11,8 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <poll.h>
+#include <limits.h>
 
 // convert the common socket handle to a POSIX descriptor
 static int net_to_fd(net_sock sock) {
@@ -169,6 +171,51 @@ net_sock net_accept(net_sock listener) {
     }
 
     return (net_sock)client;
+}
+
+// Wait until a socket is readable or the timeout expires
+net_wait_result net_wait_readable(
+    net_sock sock,
+    uint32_t timeout_ms
+){
+    struct pollfd descriptor;
+    int result;
+
+    if(sock == NET_INVALID_SOCK){
+       errno = EBADF;
+       return NET_WAIT_ERROR;
+    }
+
+    descriptor.fd = net_to_fd(sock);
+    descriptor.events = POLLIN;
+    descriptor.revents = 0;
+
+    result = poll(
+        &descriptor,
+        1,
+        timeout_ms > (uint32_t)INT_MAX
+            ? INT_MAX
+            : (int)timeout_ms
+    );
+
+    if(result < 0){
+       return NET_WAIT_ERROR;
+    }
+
+    if(result == 0){
+      return NET_WAIT_TIMEOUT;
+    }
+
+    if(descriptor.revents & POLLNVAL){
+       errno = EBADF;
+       return NET_WAIT_ERROR;
+    }
+
+    if(descriptor.revents & (POLLIN | POLLHUP | POLLERR)){
+       return NET_WAIT_READY;
+    }
+
+    return NET_WAIT_ERROR;
 }
 
 // connect to a TCP server
