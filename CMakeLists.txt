@@ -145,21 +145,31 @@ enable_testing()
 
 add_executable(
   kaheet-tests
-  tests/test_main.c 
+  tests/test_main.c
+  tests/test_event_queue.c
+  client/event_queue.c
+)
+
+target_include_directories(
+  kaheet-tests
+  PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/client"
 )
 
 target_link_libraries(
-  kaheet-tests 
-  PRIVATE 
-    kaheet-common 
+  kaheet-tests
+  PRIVATE
+    kaheet-common
 )
 
 kaheet_enable_warnings(kaheet-tests)
 
 add_test(
   NAME kaheet-tests 
-  COMMAND kaheet-tests 
+  COMMAND kaheet-tests
 )
+
+set_tests_properties(kaheet-tests PROPERTIES TIMEOUT 60)
 
 
 # TCP networking tests
