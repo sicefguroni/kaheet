@@ -1,13 +1,17 @@
 
 #include "net.h"
+#include "plat.h"
 
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 
 #define TEST_PAYLOAD_SIZE (60u * 1024u)
+#define WAKE_SETTLE_MS 200u
+#define WAKE_TIMEOUT_MS 2000u
 
 typedef struct {
     net_sock listener;
@@ -195,6 +199,115 @@ cleanup:
     return success;
 }
 
+typedef struct {
+    net_sock sock;
+    ptrdiff_t result;
+    atomic_bool done;
+} wake_args;
+
+static void *recv_until_woken(void *arg) {
+    wake_args *args = arg;
+    unsigned char byte;
+
+    args->result = net_recv(args->sock, &byte, 1);
+    atomic_store(&args->done, true);
+
+    return NULL;
+}
+
+// The client's net thread sits in net_recv(); closing the window must wake
+// it with net_shutdown() so the main thread can join it.
+static bool test_shutdown_wakes_recv(void) {
+    net_sock listener = NET_INVALID_SOCK;
+    net_sock client = NET_INVALID_SOCK;
+    net_sock accepted = NET_INVALID_SOCK;
+    pthread_t thread;
+    bool thread_started = false;
+    bool woke = false;
+    uint16_t port = 0;
+    wake_args args = { .sock = NET_INVALID_SOCK, .result = 1 };
+
+    atomic_init(&args.done, false);
+
+    if (!net_init()) {
+        fprintf(stderr, "net_init failed\n");
+        return false;
+    }
+
+    listener = net_listen(0, 5);
+
+    if (listener == NET_INVALID_SOCK || !net_get_local_port(listener, &port)) {
+        fprintf(stderr, "listener setup failed\n");
+        goto cleanup;
+    }
+
+    client = net_connect("127.0.0.1", port);
+
+    if (client == NET_INVALID_SOCK) {
+        fprintf(stderr, "net_connect failed\n");
+        goto cleanup;
+    }
+
+    accepted = net_accept(listener);
+
+    if (accepted == NET_INVALID_SOCK) {
+        fprintf(stderr, "net_accept failed\n");
+        goto cleanup;
+    }
+
+    args.sock = client;
+
+    if (pthread_create(&thread, NULL, recv_until_woken, &args) != 0) {
+        fprintf(stderr, "pthread_create failed\n");
+        goto cleanup;
+    }
+
+    thread_started = true;
+
+    plat_sleep_ms(WAKE_SETTLE_MS);
+    net_shutdown(client);
+
+    for (uint32_t waited = 0;
+         waited < WAKE_TIMEOUT_MS && !atomic_load(&args.done);
+         waited += 10) {
+        plat_sleep_ms(10);
+    }
+
+    woke = atomic_load(&args.done);
+
+    if (!woke) {
+        fprintf(stderr, "net_shutdown did not wake net_recv within %u ms\n",
+                WAKE_TIMEOUT_MS);
+    }
+
+cleanup:
+    // Closing the peer ends a recv that was not woken, so the join cannot hang.
+    if (accepted != NET_INVALID_SOCK) {
+        net_close(accepted);
+    }
+
+    if (thread_started) {
+        pthread_join(thread, NULL);
+    }
+
+    if (woke && args.result > 0) {
+        fprintf(stderr, "net_recv returned %td, expected 0 or -1\n", args.result);
+        woke = false;
+    }
+
+    if (client != NET_INVALID_SOCK) {
+        net_close(client);
+    }
+
+    if (listener != NET_INVALID_SOCK) {
+        net_close(listener);
+    }
+
+    net_cleanup();
+
+    return woke;
+}
+
 int main(void)
 {
     printf("Running TCP echo test...\n");
@@ -206,6 +319,15 @@ int main(void)
 
     printf("TCP echo test PASSED\n");
     printf("Verified 60 KB roundtrip and peer EOF.\n");
+
+    printf("Running shutdown wake-up test...\n");
+
+    if (!test_shutdown_wakes_recv()) {
+        fprintf(stderr, "Shutdown wake-up test FAILED\n");
+        return 1;
+    }
+
+    printf("Shutdown wake-up test PASSED\n");
 
     return 0;
 }
