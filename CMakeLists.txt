@@ -114,6 +114,8 @@ add_executable(
   kaheet-client
   client/main.c
   client/ui/theme.c
+  client/ui/widgets.c
+  client/ui/widget_demo.c
 )
 
 target_include_directories(
