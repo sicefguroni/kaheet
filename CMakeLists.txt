@@ -116,6 +116,15 @@ add_executable(
   client/ui/theme.c
   client/ui/widgets.c
   client/ui/widget_demo.c
+  client/ui/screen_title.c
+  client/ui/screen_lobby.c
+  client/ui/screen_host_lobby.c
+  client/ui/screen_question.c
+  client/ui/screen_host_question.c
+  client/ui/screen_result.c
+  client/ui/screen_leaderboard.c
+  client/ui/screen_podium.c
+  client/ui/screen_error.c
 )
 
 target_include_directories(
