@@ -35,19 +35,32 @@ FetchContent_MakeAvailable(raylib)
 
 find_package(Threads REQUIRED)
 
-# shared project configuration
+# Platform-specific source selection
+if(WIN32)
+  set(KAHEET_PLATFORM_SOURCES common/net_win32.c)
+else()
+  set(KAHEET_PLATFORM_SOURCES  
+      common/net_posix.c
+      common/plat.c
+    )
+endif()
 
-add_library(kaheet-common INTERFACE)
+# Shared common library 
+add_library(
+  kaheet-common
+  STATIC
+      ${KAHEET_PLATFORM_SOURCES}
+)
 
 target_include_directories(
   kaheet-common 
-  INTERFACE
+  PUBLIC
       "${CMAKE_CURRENT_SOURCE_DIR}/common"
 )
 
 target_link_libraries(
   kaheet-common 
-  INTERFACE
+  PUBLIC
       Threads::Threads 
 )
 
@@ -56,7 +69,7 @@ target_link_libraries(
 if(WIN32)
   target_link_libraries(
     kaheet-common
-    INTERFACE
+    PUBLIC 
       ws2_32
   )
 endif()
@@ -76,6 +89,7 @@ function(kaheet_enable_warnings target)
   endif()
 endfunction()
 
+kaheet_enable_warnings(kaheet-common)
 
 # Server 
 
@@ -133,6 +147,8 @@ enable_testing()
 add_executable(
   kaheet-tests
   tests/test_main.c
+  tests/test_event_queue.c
+  client/event_queue.c
   tests/test_csv.c
   server/question_bank.c
 )
@@ -140,6 +156,7 @@ add_executable(
 target_include_directories(
   kaheet-tests
   PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/client"
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
 )
 
@@ -160,9 +177,29 @@ kaheet_enable_warnings(kaheet-tests)
 
 add_test(
   NAME kaheet-tests 
-  COMMAND kaheet-tests 
+  COMMAND kaheet-tests
 )
 
+set_tests_properties(kaheet-tests PROPERTIES TIMEOUT 60)
 
 
+# TCP networking tests
+add_executable(
+  kaheet-net-tests
+  tests/test_net.c
+)
+
+target_link_libraries(
+  kaheet-net-tests
+  PRIVATE
+    kaheet-common
+    Threads::Threads
+)
+
+kaheet_enable_warnings(kaheet-net-tests)
+
+add_test(
+  NAME kaheet-net-tests
+  COMMAND kaheet-net-tests
+)
 

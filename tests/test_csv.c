@@ -1,17 +1,9 @@
+#include "check.h"
 #include "question_bank.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* TODO: switch to tests/check.h once S0-09 is merged. */
-#define CHECK(failures, cond)                                              \
-    do {                                                                   \
-        if (!(cond)) {                                                     \
-            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            (failures)++;                                                  \
-        }                                                                  \
-    } while (0)
 
 #define HEADER "question,choice1,choice2,choice3,choice4,correct,time_limit\n"
 
