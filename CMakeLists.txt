@@ -185,25 +185,11 @@ target_link_libraries(
     Threads::Threads
 )
 
-# POSIX TCP networking tests (macOS/Linux)
-if(NOT WIN32)
-  add_executable(
-    kaheet-net-tests
-    tests/test_net.c
-  )
+kaheet_enable_warnings(kaheet-net-tests)
 
-  target_link_libraries(
-    kaheet-net-tests
-    PRIVATE
-      kaheet-common
-      Threads::Threads
-  )
+add_test(
+  NAME kaheet-net-tests
+  COMMAND kaheet-net-tests
+)
 
-  kaheet_enable_warnings(kaheet-net-tests)
-
-  add_test(
-    NAME kaheet-net-tests
-    COMMAND kaheet-net-tests
-  )
-endif()
-
+set_tests_properties(kaheet-net-tests PROPERTIES TIMEOUT 60)

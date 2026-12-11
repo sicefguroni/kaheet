@@ -173,17 +173,17 @@ net_sock net_accept(net_sock listener) {
     return (net_sock)client;
 }
 
-// Wait until a socket is readable or the timeout expires
+// Wait until a socket is readable or the timeout expires.
 net_wait_result net_wait_readable(
     net_sock sock,
     uint32_t timeout_ms
-){
+) {
     struct pollfd descriptor;
     int result;
 
-    if(sock == NET_INVALID_SOCK){
-       errno = EBADF;
-       return NET_WAIT_ERROR;
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return NET_WAIT_ERROR;
     }
 
     descriptor.fd = net_to_fd(sock);
@@ -198,21 +198,21 @@ net_wait_result net_wait_readable(
             : (int)timeout_ms
     );
 
-    if(result < 0){
-       return NET_WAIT_ERROR;
+    if (result < 0) {
+        return NET_WAIT_ERROR;
     }
 
-    if(result == 0){
-      return NET_WAIT_TIMEOUT;
+    if (result == 0) {
+        return NET_WAIT_TIMEOUT;
     }
 
-    if(descriptor.revents & POLLNVAL){
-       errno = EBADF;
-       return NET_WAIT_ERROR;
+    if (descriptor.revents & POLLNVAL) {
+        errno = EBADF;
+        return NET_WAIT_ERROR;
     }
 
-    if(descriptor.revents & (POLLIN | POLLHUP | POLLERR)){
-       return NET_WAIT_READY;
+    if (descriptor.revents & (POLLIN | POLLHUP | POLLERR)) {
+        return NET_WAIT_READY;
     }
 
     return NET_WAIT_ERROR;
