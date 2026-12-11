@@ -1,3 +1,4 @@
+
 #define _POSIX_C_SOURCE 200112L
 
 #include "net.h"
@@ -11,294 +12,383 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-// The public API uses uintptr_t to avoid
-// exposing POSIX descriptors through the common header
-static int net_to_fd(net_sock sock){
-  return (int)sock;
+// convert the common socket handle to a POSIX descriptor
+static int net_to_fd(net_sock sock) {
+    return (int)sock;
 }
 
-bool net_init(void){
-  return true; 
-}
-
-bool net_cleanup(void){
-  return true;
-}
-
-bool net_ignore_sigpipe(void){
-  return signal(SIGPIPE, SIG_IGN) != SIG_ERR;
-}
-
-net_sock net_listen(uint16_t port, int backlog){
-  struct addrinfo hints = {0};
-  struct addrinfo *addresses = NULL;
-  struct addrinfo *current;
-  char service[6];
-  int listener = -1;
-
-  if(backlog <= 0){
-    backlog = SOMAXCONN;
-  }
-
-  snprintf(service, sizeof(service), "%u", (unsigned)port);
-
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
-  hints.ai_flags = AI_PASSIVE; 
-
-  if(getaddrinfo(NULL, service, &hints, &addresses) != 0){
-    return NET_INVALID_SOCK;
-  }
-
-  for(current = addresses; current != NULL; current = current->ai_next){
-    int candidate;
-    int reuse = 1;
-
-    candidate = socket(
-      current->ai_family,
-      current->ai_socktype,
-      current->ai_protocol 
-    );
-
-    if(candidate < 0){
-      continue;
+// translate address-resolution errors into errno
+// EAI_SYSTEM means the resolver has already set errno
+static void net_set_gai_error(int result) {
+    if (result == EAI_SYSTEM) {
+        return;
     }
 
-    if(setsockopt(
+    if (result == EAI_AGAIN) {
+        errno = EAGAIN;
+    } else if (result == EAI_MEMORY) {
+        errno = ENOMEM;
+    } else if (result == EAI_FAMILY) {
+        errno = EAFNOSUPPORT;
+    } else {
+        errno = EHOSTUNREACH;
+    }
+}
+
+bool net_init(void) {
+    return true;
+}
+
+bool net_cleanup(void) {
+    return true;
+}
+
+// ignore SIGPIPE so disconnected peers do not terminate the application
+bool net_ignore_sigpipe(void) {
+    return signal(SIGPIPE, SIG_IGN) != SIG_ERR;
+}
+
+// create, configure, bind, and listen on a native socket
+// return -1 on failure while preserving errno
+static int net_create_listener(
+    const struct addrinfo *address,
+    int backlog
+) {
+    int candidate;
+    int reuse = 1;
+    int saved_errno;
+
+    candidate = socket(
+        address->ai_family,
+        address->ai_socktype,
+        address->ai_protocol
+    );
+
+    if (candidate < 0) {
+        return -1;
+    }
+
+    if (setsockopt(
             candidate,
             SOL_SOCKET,
             SO_REUSEADDR,
             &reuse,
             sizeof(reuse)
-    ) != 0){
-      close(candidate);
-      continue; 
+        ) != 0) {
+        goto fail;
     }
 
-    if(bind(candidate, current->ai_addr, current->ai_addrlen) != 0){
-      close(candidate);
-      continue; 
-    }
-    
-    if(listen(candidate, backlog) != 0){
-      close(candidate);
-      continue;
+    if (bind(
+            candidate,
+            address->ai_addr,
+            address->ai_addrlen
+        ) != 0) {
+        goto fail;
     }
 
-    listener = candidate;
-    break;
-  }
-
-  freeaddrinfo(addresses);
-
-  if(listener < 0){
-    return NET_INVALID_SOCK;
-  }
-
-  return (net_sock)listener;
-}
-
-net_sock net_accept(net_sock listener){
-  int client;
-  
-  if(listener == NET_INVALID_SOCK){
-    errno = EBADF;
-    return NET_INVALID_SOCK;
-  }
-
-  do {
-    client = accept(net_to_fd(listener), NULL, NULL);
-  } while(client < 0 && errno == EINTR);
-
-  if(client < 0){
-    return NET_INVALID_SOCK;
-  }
-
-  return (net_sock)client;
-}
-
-net_sock net_connect(const char *host, uint16_t port){
-  struct addrinfo hints = {0};
-  struct addrinfo *addresses = NULL;
-  struct addrinfo *current;
-  char service[6];
-  int connected = -1;
-
-  if(host == NULL || host[0] == '\0'){
-    errno = EINVAL;
-    return NET_INVALID_SOCK;
-  }
-
-  snprintf(service, sizeof(service), "%u", (unsigned)port);
-
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
-
-  if(getaddrinfo(host, service, &hints, &addresses) != 0){
-    return NET_INVALID_SOCK;
-  }
-
-  for (current = addresses; current != NULL; current = current->ai_next){
-    int candidate = socket(
-      current->ai_family,
-      current->ai_socktype,
-      current->ai_protocol 
-    );
-
-    if(candidate < 0){
-      continue;
+    if (listen(candidate, backlog) != 0) {
+        goto fail;
     }
 
-    if(connect(candidate, current->ai_addr, current->ai_addrlen) == 0){
-      connected = candidate; 
-      break;
-    }
+    return candidate;
+
+fail:
+    saved_errno = errno;
     close(candidate);
-  }
+    errno = saved_errno;
 
-  freeaddrinfo(addresses);
-
-  if(connected < 0){
-    return NET_INVALID_SOCK;
-  }
-
-  return (net_sock)connected; 
-}
-
-ptrdiff_t net_send(
-  net_sock sock,
-  const void *data,
-  size_t length 
-){
-  ssize_t sent;
-
-  if(sock == NET_INVALID_SOCK || (data == NULL && length > 0)){
-    errno = EINVAL;
     return -1;
-  }
-
-  if(length == 0){
-    return 0;
-  }
-
-  do{
-    sent = send(net_to_fd(sock), data, length, 0);
-  }while(sent < 0 && errno == EINTR);
-
-  return (ptrdiff_t)sent;
 }
 
-bool net_send_all(
-  net_sock sock,
-  const void *data,
-  size_t length 
-){
-  const unsigned char *bytes = data;
-  size_t offset = 0;
+// create an IPv4 TCP listening socket
+net_sock net_listen(uint16_t port, int backlog) {
+    struct addrinfo hints = {0};
+    struct addrinfo *addresses = NULL;
+    struct addrinfo *current;
+    char service[6];
+    int listener = -1;
+    int last_error = EADDRNOTAVAIL;
+    int result;
 
-  if(length > 0 && data == NULL){
-    errno = EINVAL;
-    return false;
-  }
-
-  while(offset < length) {
-    ptrdiff_t sent = net_send(
-      sock,
-      bytes + offset,
-      length - offset 
-    );
-
-    if(sent <= 0){
-      return false;
+    if (backlog <= 0) {
+        backlog = SOMAXCONN;
     }
 
-    offset += (size_t)sent;
-  }
+    snprintf(service, sizeof(service), "%u", (unsigned)port);
 
-  return true;
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = IPPROTO_TCP;
+    hints.ai_flags = AI_PASSIVE;
+
+    result = getaddrinfo(NULL, service, &hints, &addresses);
+
+    if (result != 0) {
+        net_set_gai_error(result);
+        return NET_INVALID_SOCK;
+    }
+
+    for (current = addresses;
+         current != NULL;
+         current = current->ai_next) {
+
+        listener = net_create_listener(current, backlog);
+
+        if (listener >= 0) {
+            break;
+        }
+
+        last_error = errno;
+    }
+
+    freeaddrinfo(addresses);
+
+    if (listener < 0) {
+        errno = last_error;
+        return NET_INVALID_SOCK;
+    }
+
+    return (net_sock)listener;
 }
 
+// accept an incoming TCP connection
+net_sock net_accept(net_sock listener) {
+    int client;
+
+    if (listener == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return NET_INVALID_SOCK;
+    }
+
+    do {
+        client = accept(net_to_fd(listener), NULL, NULL);
+    } while (client < 0 && errno == EINTR);
+
+    if (client < 0) {
+        return NET_INVALID_SOCK;
+    }
+
+    return (net_sock)client;
+}
+
+// connect to a TCP server
+net_sock net_connect(const char *host, uint16_t port) {
+    struct addrinfo hints = {0};
+    struct addrinfo *addresses = NULL;
+    struct addrinfo *current;
+    char service[6];
+    int connected = -1;
+    int last_error = ECONNREFUSED;
+    int result;
+
+    if (host == NULL || host[0] == '\0') {
+        errno = EINVAL;
+        return NET_INVALID_SOCK;
+    }
+
+    snprintf(service, sizeof(service), "%u", (unsigned)port);
+
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = IPPROTO_TCP;
+
+    result = getaddrinfo(host, service, &hints, &addresses);
+
+    if (result != 0) {
+        net_set_gai_error(result);
+        return NET_INVALID_SOCK;
+    }
+
+    for (current = addresses;
+         current != NULL;
+         current = current->ai_next) {
+
+        int candidate = socket(
+            current->ai_family,
+            current->ai_socktype,
+            current->ai_protocol
+        );
+
+        if (candidate < 0) {
+            last_error = errno;
+            continue;
+        }
+
+        if (connect(
+                candidate,
+                current->ai_addr,
+                current->ai_addrlen
+            ) == 0) {
+            connected = candidate;
+            break;
+        }
+
+        last_error = errno;
+        close(candidate);
+    }
+
+    freeaddrinfo(addresses);
+
+    if (connected < 0) {
+        errno = last_error;
+        return NET_INVALID_SOCK;
+    }
+
+    return (net_sock)connected;
+}
+
+// send bytes through a connected socket
+ptrdiff_t net_send(
+    net_sock sock,
+    const void *data,
+    size_t length
+) {
+    ssize_t sent;
+
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return -1;
+    }
+
+    if (data == NULL && length > 0) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (length == 0) {
+        return 0;
+    }
+
+    do {
+        sent = send(net_to_fd(sock), data, length, 0);
+    } while (sent < 0 && errno == EINTR);
+
+    return (ptrdiff_t)sent;
+}
+
+// send all requested bytes, handling partial sends
+bool net_send_all(
+    net_sock sock,
+    const void *data,
+    size_t length
+) {
+    const unsigned char *bytes = data;
+    size_t offset = 0;
+
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return false;
+    }
+
+    if (length > 0 && data == NULL) {
+        errno = EINVAL;
+        return false;
+    }
+
+    while (offset < length) {
+        ptrdiff_t sent = net_send(
+            sock,
+            bytes + offset,
+            length - offset
+        );
+
+        if (sent <= 0) {
+            return false;
+        }
+
+        offset += (size_t)sent;
+    }
+
+    return true;
+}
+
+// receive bytes from a connected socket
 ptrdiff_t net_recv(
-  net_sock sock,
-  void *buffer,
-  size_t capacity 
-){
-  ssize_t received;
+    net_sock sock,
+    void *buffer,
+    size_t capacity
+) {
+    ssize_t received;
 
-  if(sock == NET_INVALID_SOCK || (buffer == NULL && capacity > 0)){
-    errno = EINVAL;
-    return -1;
-  }
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return -1;
+    }
 
-  if(capacity == 0){
-    return 0;
-  }
+    if (buffer == NULL || capacity == 0) {
+        errno = EINVAL;
+        return -1;
+    }
 
-  do{
-    received = recv(net_to_fd(sock), buffer, capacity, 0);
-  }while(received < 0 && errno == EINTR);
+    do {
+        received = recv(net_to_fd(sock), buffer, capacity, 0);
+    } while (received < 0 && errno == EINTR);
 
-  return (ptrdiff_t)received;
+    return (ptrdiff_t)received;
 }
 
-bool net_shutdown(net_sock sock){
-  if(sock == NET_INVALID_SOCK){
-    errno = EBADF;
-    return false;
-  }
+// shut down both directions of a connection
+bool net_shutdown(net_sock sock) {
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return false;
+    }
 
-  return shutdown(net_to_fd(sock), SHUT_RDWR) == 0;
+    return shutdown(net_to_fd(sock), SHUT_RDWR) == 0;
 }
 
-bool net_close(net_sock sock){
-  if(sock == NET_INVALID_SOCK){
-    errno = EBADF;
-    return false; 
-  }
+// close a socket and release its resources
+bool net_close(net_sock sock) {
+    if (sock == NET_INVALID_SOCK) {
+        errno = EBADF;
+        return false;
+    }
 
-  return close(net_to_fd(sock)) == 0;
+    return close(net_to_fd(sock)) == 0;
 }
 
+// retrieve the local port assigned to a socket
 bool net_get_local_port(
-  net_sock sock,
-  uint16_t *port_out
-){
-  struct sockaddr_storage address;
-  socklen_t address_length = sizeof(address);
+    net_sock sock,
+    uint16_t *port_out
+) {
+    struct sockaddr_storage address;
+    socklen_t address_length = sizeof(address);
 
-  if(sock == NET_INVALID_SOCK || port_out == NULL){
-    errno = EINVAL;
+    if (sock == NET_INVALID_SOCK || port_out == NULL) {
+        errno = EINVAL;
+        return false;
+    }
+
+    if (getsockname(
+            net_to_fd(sock),
+            (struct sockaddr *)&address,
+            &address_length
+        ) != 0) {
+        return false;
+    }
+
+    if (address.ss_family == AF_INET) {
+        const struct sockaddr_in *ipv4 =
+            (const struct sockaddr_in *)&address;
+
+        *port_out = ntohs(ipv4->sin_port);
+        return true;
+    }
+
+    if (address.ss_family == AF_INET6) {
+        const struct sockaddr_in6 *ipv6 =
+            (const struct sockaddr_in6 *)&address;
+
+        *port_out = ntohs(ipv6->sin6_port);
+        return true;
+    }
+
+    errno = EAFNOSUPPORT;
     return false;
-  }
-
-  if(getsockname(
-    net_to_fd(sock),
-    (struct sockaddr *)&address,
-    &address_length 
-  ) != 0){
-    return false;
-  }
-
-  if(address.ss_family == AF_INET){
-    const struct sockaddr_in *ipv4 = 
-          (const struct sockaddr_in *)&address;
-
-    *port_out = ntohs(ipv4->sin_port);
-    return true; 
-  }
-
-  if(address.ss_family == AF_INET6){
-    const struct sockaddr_in6 *ipv6 = 
-          (const struct sockaddr_in6 *)&address;
-
-    *port_out = ntohs(ipv6->sin6_port);
-    return true; 
-  }
-
-  errno = EAFNOSUPPORT;
-  return false;
 }
 
-int net_last_error(void){
-  return errno;
+// get the most recent POSIX socket error
+int net_last_error(void) {
+    return errno;
 }

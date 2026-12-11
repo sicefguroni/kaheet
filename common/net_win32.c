@@ -23,13 +23,11 @@
 #include <limits.h>
 #include <stdio.h>
 
-
 // Winsock lifecycle state.
 //
 // Call net_init() before using networking functions.
 // Call net_cleanup() after closing all sockets.
 static bool net_initialized = false;
-
 
 // Convert between the platform-independent socket
 // handle and the native Windows SOCKET type.
@@ -41,6 +39,74 @@ static net_sock net_from_socket(SOCKET sock) {
     return (net_sock)sock;
 }
 
+// Create, configure, bind, and listen on a native socket.
+//
+// Use SO_EXCLUSIVEADDRUSE to prevent another application
+// from binding to the same listening address and port.
+static SOCKET net_create_listener(
+    const struct addrinfo *address,
+    int backlog
+) {
+    SOCKET candidate;
+    BOOL exclusive = TRUE;
+    int saved_error;
+
+    candidate = socket(
+        address->ai_family,
+        address->ai_socktype,
+        address->ai_protocol
+    );
+
+    if (candidate == INVALID_SOCKET) {
+        return INVALID_SOCKET;
+    }
+
+    if (setsockopt(
+            candidate,
+            SOL_SOCKET,
+            SO_EXCLUSIVEADDRUSE,
+            (const char *)&exclusive,
+            sizeof(exclusive)
+        ) == SOCKET_ERROR) {
+        goto fail;
+    }
+
+    // Allow IPv4 clients to connect through an IPv6 socket.
+    if (address->ai_family == AF_INET6) {
+        DWORD off = 0;
+
+        if (setsockopt(
+                candidate,
+                IPPROTO_IPV6,
+                IPV6_V6ONLY,
+                (const char *)&off,
+                sizeof(off)
+            ) == SOCKET_ERROR) {
+            goto fail;
+        }
+    }
+
+    if (bind(
+            candidate,
+            address->ai_addr,
+            (int)address->ai_addrlen
+        ) == SOCKET_ERROR) {
+        goto fail;
+    }
+
+    if (listen(candidate, backlog) == SOCKET_ERROR) {
+        goto fail;
+    }
+
+    return candidate;
+
+fail:
+    saved_error = WSAGetLastError();
+    closesocket(candidate);
+    WSASetLastError(saved_error);
+
+    return INVALID_SOCKET;
+}
 
 // Initialize Winsock 2.2.
 bool net_init(void) {
@@ -70,7 +136,6 @@ bool net_init(void) {
     return true;
 }
 
-
 // Release the Winsock subsystem.
 bool net_cleanup(void) {
     if (!net_initialized) {
@@ -86,24 +151,23 @@ bool net_cleanup(void) {
     return true;
 }
 
-
 // Windows does not use SIGPIPE.
 bool net_ignore_sigpipe(void) {
     return true;
 }
 
-
-// Create a TCP listening socket on all local interfaces.
+// Create an IPv4 TCP listening socket on all local interfaces.
 net_sock net_listen(uint16_t port, int backlog) {
     struct addrinfo hints = {0};
     struct addrinfo *addresses = NULL;
     struct addrinfo *current;
     char service[6];
     SOCKET listener = INVALID_SOCKET;
+    int last_error = WSAEADDRNOTAVAIL;
     int result;
 
     if (!net_initialized) {
-        WSASetLastError(WSAENOTINITIALISED);
+        WSASetLastError(WSANOTINITIALISED);
         return NET_INVALID_SOCK;
     }
 
@@ -129,57 +193,24 @@ net_sock net_listen(uint16_t port, int backlog) {
          current != NULL;
          current = current->ai_next) {
 
-        SOCKET candidate;
-        int reuse = 1;
+        listener = net_create_listener(current, backlog);
 
-        candidate = socket(
-            current->ai_family,
-            current->ai_socktype,
-            current->ai_protocol
-        );
-
-        if (candidate == INVALID_SOCKET) {
-            continue;
+        if (listener != INVALID_SOCKET) {
+            break;
         }
 
-        if (setsockopt(
-                candidate,
-                SOL_SOCKET,
-                SO_REUSEADDR,
-                (const char *)&reuse,
-                sizeof(reuse)
-            ) == SOCKET_ERROR) {
-            closesocket(candidate);
-            continue;
-        }
-
-        if (bind(
-                candidate,
-                current->ai_addr,
-                (int)current->ai_addrlen
-            ) == SOCKET_ERROR) {
-            closesocket(candidate);
-            continue;
-        }
-
-        if (listen(candidate, backlog) == SOCKET_ERROR) {
-            closesocket(candidate);
-            continue;
-        }
-
-        listener = candidate;
-        break;
+        last_error = WSAGetLastError();
     }
 
     freeaddrinfo(addresses);
 
     if (listener == INVALID_SOCKET) {
+        WSASetLastError(last_error);
         return NET_INVALID_SOCK;
     }
 
     return net_from_socket(listener);
 }
-
 
 // Accept an incoming TCP connection.
 net_sock net_accept(net_sock listener) {
@@ -187,7 +218,7 @@ net_sock net_accept(net_sock listener) {
 
     if (!net_initialized || listener == NET_INVALID_SOCK) {
         WSASetLastError(
-            net_initialized ? WSAENOTSOCK : WSAENOTINITIALISED
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
         );
         return NET_INVALID_SOCK;
     }
@@ -206,18 +237,20 @@ net_sock net_accept(net_sock listener) {
     return net_from_socket(client);
 }
 
-
 // Connect to a TCP server.
+//
+// Address resolution and connection are blocking operations.
 net_sock net_connect(const char *host, uint16_t port) {
     struct addrinfo hints = {0};
     struct addrinfo *addresses = NULL;
     struct addrinfo *current;
     char service[6];
     SOCKET connected = INVALID_SOCKET;
+    int last_error = WSAHOST_NOT_FOUND;
     int result;
 
     if (!net_initialized) {
-        WSASetLastError(WSAENOTINITIALISED);
+        WSASetLastError(WSANOTINITIALISED);
         return NET_INVALID_SOCK;
     }
 
@@ -250,6 +283,7 @@ net_sock net_connect(const char *host, uint16_t port) {
         );
 
         if (candidate == INVALID_SOCKET) {
+            last_error = WSAGetLastError();
             continue;
         }
 
@@ -262,18 +296,19 @@ net_sock net_connect(const char *host, uint16_t port) {
             break;
         }
 
+        last_error = WSAGetLastError();
         closesocket(candidate);
     }
 
     freeaddrinfo(addresses);
 
     if (connected == INVALID_SOCKET) {
+        WSASetLastError(last_error);
         return NET_INVALID_SOCK;
     }
 
     return net_from_socket(connected);
 }
-
 
 // Send bytes through a connected socket.
 //
@@ -289,7 +324,7 @@ ptrdiff_t net_send(
 
     if (!net_initialized || sock == NET_INVALID_SOCK) {
         WSASetLastError(
-            net_initialized ? WSAENOTSOCK : WSAENOTINITIALISED
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
         );
         return -1;
     }
@@ -322,7 +357,6 @@ ptrdiff_t net_send(
     return sent == SOCKET_ERROR ? -1 : (ptrdiff_t)sent;
 }
 
-
 // Send all requested bytes.
 //
 // Handles partial sends by advancing the buffer
@@ -335,8 +369,10 @@ bool net_send_all(
     const unsigned char *bytes = data;
     size_t offset = 0;
 
-    if (sock == NET_INVALID_SOCK) {
-        WSASetLastError(WSAENOTSOCK);
+    if (!net_initialized || sock == NET_INVALID_SOCK) {
+        WSASetLastError(
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
+        );
         return false;
     }
 
@@ -375,18 +411,14 @@ ptrdiff_t net_recv(
 
     if (!net_initialized || sock == NET_INVALID_SOCK) {
         WSASetLastError(
-            net_initialized ? WSAENOTSOCK : WSAENOTINITIALISED
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
         );
         return -1;
     }
 
-    if (buffer == NULL && capacity > 0) {
+    if (buffer == NULL || capacity == 0) {
         WSASetLastError(WSAEINVAL);
         return -1;
-    }
-
-    if (capacity == 0) {
-        return 0;
     }
 
     amount = capacity > (size_t)INT_MAX
@@ -410,21 +442,24 @@ ptrdiff_t net_recv(
         : (ptrdiff_t)received;
 }
 
-
 // Shut down both directions of a connection.
 bool net_shutdown(net_sock sock) {
-    if (sock == NET_INVALID_SOCK) {
-        WSASetLastError(WSAENOTSOCK);
+    if (!net_initialized || sock == NET_INVALID_SOCK) {
+        WSASetLastError(
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
+        );
         return false;
     }
 
     return shutdown(net_to_socket(sock), SD_BOTH) != SOCKET_ERROR;
 }
 
-// Close a socket and release its resources. 
+// Close a socket and release its resources.
 bool net_close(net_sock sock) {
-    if (sock == NET_INVALID_SOCK) {
-        WSASetLastError(WSAENOTSOCK);
+    if (!net_initialized || sock == NET_INVALID_SOCK) {
+        WSASetLastError(
+            net_initialized ? WSAENOTSOCK : WSANOTINITIALISED
+        );
         return false;
     }
 
@@ -438,6 +473,11 @@ bool net_get_local_port(
 ) {
     struct sockaddr_storage address;
     int address_length = (int)sizeof(address);
+
+    if (!net_initialized) {
+        WSASetLastError(WSANOTINITIALISED);
+        return false;
+    }
 
     if (sock == NET_INVALID_SOCK || port_out == NULL) {
         WSASetLastError(WSAEINVAL);
@@ -472,12 +512,10 @@ bool net_get_local_port(
     return false;
 }
 
-
 // Return the most recent Winsock error code.
 int net_last_error(void) {
     return WSAGetLastError();
 }
-
 
 // Windows monotonic clock.
 //
@@ -486,9 +524,7 @@ uint64_t plat_now_ms(void) {
     return (uint64_t)GetTickCount64();
 }
 
-
 // Pause the current thread for the requested duration.
- 
 void plat_sleep_ms(uint32_t duration_ms) {
     Sleep((DWORD)duration_ms);
 }
