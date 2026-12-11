@@ -112,7 +112,14 @@ kaheet_enable_warnings(kaheet-server)
 
 add_executable(
   kaheet-client
-  client/main.c 
+  client/main.c
+  client/ui/theme.c
+)
+
+target_include_directories(
+  kaheet-client
+  PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/client"
 )
 
 target_link_libraries(
@@ -123,6 +130,13 @@ target_link_libraries(
 )
 
 kaheet_enable_warnings(kaheet-client)
+
+add_custom_command(
+  TARGET kaheet-client POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_SOURCE_DIR}/assets"
+    "$<TARGET_FILE_DIR:kaheet-client>/assets"
+)
 
 # Bot 
 
