@@ -96,6 +96,7 @@ kaheet_enable_warnings(kaheet-common)
 add_executable(
   kaheet-server
   server/main.c
+  server/question_bank.c
 )
 
 target_link_libraries(
@@ -148,12 +149,22 @@ add_executable(
   tests/test_main.c
   tests/test_event_queue.c
   client/event_queue.c
+  tests/test_csv.c
+  server/question_bank.c
 )
 
 target_include_directories(
   kaheet-tests
   PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/client"
+    "${CMAKE_CURRENT_SOURCE_DIR}/server"
+)
+
+# Lets tests load the real banks in data/questions/
+target_compile_definitions(
+  kaheet-tests
+  PRIVATE
+    KAHEET_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/questions"
 )
 
 target_link_libraries(
