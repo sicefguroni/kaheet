@@ -68,9 +68,8 @@ static void apply_rank(ClientState *s, const ProtoMsg *m) {
     s->behind_gap = m->u.rank.behind_gap;
 }
 
-/* GAMEOVER can list up to 30 tied players; only the first STATE_LB_MAX are kept. */
 static void apply_board(ClientState *s, const ProtoMsg *m) {
-    int k = m->u.board.k < STATE_LB_MAX ? m->u.board.k : STATE_LB_MAX;
+    int k = m->u.board.k;
 
     s->lb_k = k;
     for (int i = 0; i < k; i++) {
@@ -133,6 +132,10 @@ static void apply_parsed(ClientState *s, const ProtoMsg *m, double now) {
     case PROTO_ERR:
         SET_STR(s->err_code, m->u.err.code);
         SET_STR(s->err_msg, m->u.err.message);
+        if (strcmp(m->u.err.code, "SERVER_FULL") == 0) {
+            s->lb_at = 0;
+            s->screen = SCR_ERROR;
+        }
         break;
     default:
         break;
@@ -157,7 +160,9 @@ bool state_apply_message(ClientState *s, const char *line, double now) {
 void state_tick(ClientState *s, double now) {
     if (s->lb_at > 0 && now >= s->lb_at) {
         s->lb_at = 0;
-        s->screen = SCR_LEADERBOARD;
+        if (s->screen == SCR_QUESTION || s->screen == SCR_RESULT) {
+            s->screen = SCR_LEADERBOARD;
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#define STATE_LB_MAX 5
+#define STATE_LB_MAX 30   /* GAMEOVER lists every player tied for the podium */
 #define STATE_RESULT_HOLD_S 3.0
 
 typedef enum {

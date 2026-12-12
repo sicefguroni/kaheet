@@ -118,7 +118,7 @@ static int test_gameover_and_limits(void) {
     }
     CHECK(f, apply(&s, line, 0));
     CHECK(f, s.screen == SCR_PODIUM);
-    CHECK(f, s.lb_k == STATE_LB_MAX && strcmp(s.lb_name[4], "P04") == 0);
+    CHECK(f, s.lb_k == 30 && strcmp(s.lb_name[29], "P29") == 0 && s.lb_score[29] == 500);
 
     CHECK(f, apply(&s, "RANK|1|30|-|0|P01|0", 0));
     CHECK(f, s.screen == SCR_PODIUM && s.rank == 1);
@@ -173,6 +173,27 @@ static int test_errors_and_disconnect(void) {
     apply(&s, "ROOM_CLOSED|Host left", 1);
     state_on_disconnect(&s);
     CHECK(f, s.screen == SCR_PODIUM);
+
+    /* SERVER_FULL is followed by a disconnect: the message must survive it. */
+    state_init(&s);
+    apply(&s, "ERR|SERVER_FULL|Server is full", 0);
+    CHECK(f, s.screen == SCR_ERROR && strcmp(s.err_code, "SERVER_FULL") == 0);
+    state_on_disconnect(&s);
+    CHECK(f, s.screen == SCR_ERROR && strcmp(s.err_msg, "Server is full") == 0);
+
+    /* A LEADERBOARD that arrives after a final screen must not pull the player off it. */
+    state_init(&s);
+    apply(&s, "GAMEOVER|1|Ana:900", 0);
+    apply(&s, "LEADERBOARD|1|Ana:900", 1);
+    state_tick(&s, 99);
+    CHECK(f, s.screen == SCR_PODIUM);
+
+    state_init(&s);
+    apply(&s, "WELCOME|1|Ana|482913", 0);
+    apply(&s, "ROOM_CLOSED|Host left", 1);
+    apply(&s, "LEADERBOARD|1|Ana:900", 2);
+    state_tick(&s, 99);
+    CHECK(f, s.screen == SCR_ERROR);
     return f;
 }
 
