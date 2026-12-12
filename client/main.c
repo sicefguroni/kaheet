@@ -5,7 +5,12 @@ int main(void) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Kaheet — Theme Test (S1-10)");
     SetTargetFPS(60);
-    ui_theme_load();
+
+    if (!ui_theme_load()) {
+        TraceLog(LOG_ERROR, "Failed to load UI theme fonts");
+        CloseWindow();
+        return 1;
+    }
 
     const char *long_q =
         "In TCP congestion control, when duplicate ACKs arrive for a lost segment during "

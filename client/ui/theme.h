@@ -22,6 +22,9 @@ extern const Color UI_TEXT_DIM;
 extern const Color UI_TILE[4];
 extern const Color UI_TILE_TEXT[4];
 
+// Loads all required theme fonts
+// Returns false if any required font cannot be loaded
+// Must be called after InitWindow()
 bool ui_theme_load(void);
 void ui_theme_unload(void);
 const UiFonts *ui_fonts(void);
