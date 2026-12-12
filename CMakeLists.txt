@@ -114,7 +114,10 @@ kaheet_enable_warnings(kaheet-server)
 
 add_executable(
   kaheet-client
-  client/main.c 
+  client/main.c
+  client/event_queue.c
+  client/state.c
+  client/mock.c
 )
 
 target_link_libraries(
@@ -151,6 +154,9 @@ add_executable(
   tests/test_main.c
   tests/test_event_queue.c
   client/event_queue.c
+  tests/test_state.c
+  client/state.c
+  client/mock.c
   tests/test_csv.c
   server/question_bank.c
   tests/test_scoring.c
