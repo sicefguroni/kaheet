@@ -50,6 +50,7 @@ add_library(
   kaheet-common
   STATIC
       ${KAHEET_PLATFORM_SOURCES}
+      common/protocol.c
 )
 
 target_include_directories(
@@ -154,6 +155,7 @@ add_executable(
   server/question_bank.c
   tests/test_scoring.c
   server/scoring.c
+  tests/test_protocol.c
 )
 
 target_include_directories(
