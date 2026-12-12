@@ -122,10 +122,10 @@ static int split_list(char *s, char *items[], int max) {
 }
 
 static bool parse_board(char *list, int k, ProtoMsg *out) {
-    char *items[PROTO_MAX_ENTRIES];
+    char *items[PROTO_MAX_PLAYERS];
     int i;
 
-    if (split_list(list, items, PROTO_MAX_ENTRIES) != k) {
+    if (split_list(list, items, PROTO_MAX_PLAYERS) != k) {
         return false;
     }
     for (i = 0; i < k; i++) {
@@ -228,8 +228,9 @@ static bool parse_fields(char *f[], ProtoMsg *out) {
     case PROTO_RANK:
         return parse_rank(f, out);
     case PROTO_LEADERBOARD:
-    case PROTO_GAMEOVER:
         return parse_int(f[1], 0, PROTO_MAX_ENTRIES, &k) && parse_board(f[2], k, out);
+    case PROTO_GAMEOVER:
+        return parse_int(f[1], 0, PROTO_MAX_PLAYERS, &k) && parse_board(f[2], k, out);
     case PROTO_ROOM_CLOSED:
         out->u.room_closed.reason = f[1];
         return true;
@@ -349,7 +350,7 @@ static void put_board(Out *o, const ProtoMsg *m) {
 
     field_int(o, m->u.board.k);
     put_raw(o, "|");
-    if (m->u.board.k > PROTO_MAX_ENTRIES) {
+    if (m->u.board.k > (m->type == PROTO_GAMEOVER ? PROTO_MAX_PLAYERS : PROTO_MAX_ENTRIES)) {
         o->ok = false;
     }
     for (i = 0; o->ok && i < m->u.board.k; i++) {

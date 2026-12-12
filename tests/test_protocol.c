@@ -212,6 +212,11 @@ static int test_parse_values(void) {
     CHECK(f, proto_parse(line, &m) && m.type == PROTO_LEADERBOARD && m.u.board.k == 3);
     CHECK(f, strcmp(m.u.board.name[1], "Ben") == 0 && m.u.board.score[1] == 1900);
 
+    /* GAMEOVER lists everyone tied for the podium, so it can be longer than 5. */
+    snprintf(line, sizeof line, "GAMEOVER|7|A:9,B:8,C:7,D:7,E:7,F:7,G:7");
+    CHECK(f, proto_parse(line, &m) && m.type == PROTO_GAMEOVER && m.u.board.k == 7);
+    CHECK(f, strcmp(m.u.board.name[6], "G") == 0 && m.u.board.score[6] == 7);
+
     /* An empty field is allowed by the parser; the caller judges it. */
     snprintf(line, sizeof line, "JOIN||Ana");
     CHECK(f, proto_parse(line, &m) && m.u.join.pin[0] == '\0' && strcmp(m.u.join.name, "Ana") == 0);
@@ -301,6 +306,16 @@ static int test_build_rules(void) {
     CHECK(f, proto_build(out, sizeof out, &m) == -1);
     memset(&m, 0, sizeof m);
     m.type = PROTO_GAMEOVER;
+    m.u.board.k = PROTO_MAX_PLAYERS + 1;
+    CHECK(f, proto_build(out, sizeof out, &m) == -1);
+
+    m.u.board.k = PROTO_MAX_PLAYERS;
+    for (int i = 0; i < PROTO_MAX_PLAYERS; i++) {
+        m.u.board.name[i] = "Ana";
+        m.u.board.score[i] = 500;
+    }
+    CHECK(f, proto_build(out, sizeof out, &m) > 0);
+    m.type = PROTO_LEADERBOARD;
     m.u.board.k = PROTO_MAX_ENTRIES + 1;
     CHECK(f, proto_build(out, sizeof out, &m) == -1);
 

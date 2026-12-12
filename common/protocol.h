@@ -60,7 +60,7 @@ typedef struct ProtoMsg {
         /* "No one ahead/behind" means the gap is 0 ("-" is also a legal player name). */
         struct { int rank, n; const char *ahead_name; int ahead_gap;
                  const char *behind_name; int behind_gap; } rank;
-        struct { int k; const char *name[PROTO_MAX_ENTRIES]; int score[PROTO_MAX_ENTRIES]; } board; /* LEADERBOARD, GAMEOVER */
+        struct { int k; const char *name[PROTO_MAX_PLAYERS]; int score[PROTO_MAX_PLAYERS]; } board; /* LEADERBOARD (k <= 5), GAMEOVER (k <= 30: ties) */
         struct { const char *reason; } room_closed;
         struct { const char *code, *message; } err;
     } u;
